@@ -10,11 +10,6 @@
     <script>
       (function () {
         var h = new URLSearchParams(location.hash.slice(1));
-        // The page is shown inside a scaled iframe, so the game sees a 1920x1080 box and renders its 3D canvas at the
-        // screen's pixel ratio (1 on most monitors), then the browser shrinks it: soft, pixelated edges. Render at 2x at least.
-        // #d=<n> forces another ratio for testing.
-        var dpr = parseFloat(h.get('d')) || Math.max(window.devicePixelRatio || 1, 2);
-        Object.defineProperty(window, 'devicePixelRatio', { get: function () { return dpr; }, configurable: true });
         if (h.get('v')) window.__RR_GLB = 'img/variante/' + h.get('v') + '.glb';
         var t = h.get('t') || '';
         if (t === 'negru' || /^b[1-3]$/.test(t)) document.documentElement.classList.add('theme-negru');
