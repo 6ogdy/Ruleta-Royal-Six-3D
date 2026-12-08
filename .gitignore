@@ -1,0 +1,10 @@
+# scratch output: keep only the scripts
+out/*
+!out/*.py
+!out/*.mjs
+!out/blender/
+out/blender/*
+!out/blender/*.py
+
+*.blend1
+.DS_Store

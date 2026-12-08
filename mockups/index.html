@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Royal Six Roulette, machete A/B/C</title>
+<style>
+@font-face{font-family:R;src:url(fonts/Rubik-Regular-Cb_2R9uS.ttf);font-weight:400}
+@font-face{font-family:R;src:url(fonts/Rubik-Medium-CTAS02M4.ttf);font-weight:500}
+@font-face{font-family:R;src:url(fonts/Rubik-Bold-BiuNLut2.ttf);font-weight:700}
+:root{
+  --ink:#0a0806; --ink2:#16110c; --txt:#f3e6c4; --mute:#a8987a;
+  --gold:linear-gradient(45deg,#fade56,#f7ef8a,#f5b95b,#edc967,#fade56);
+  --goldc:#e9c15a; --red:#b3182f; --blk:#1a1715; --grn:#127a3a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:R,sans-serif;background:#1d1d1f;color:#eee;padding:32px 40px 80px}
+h1{font-size:28px;font-weight:700;margin-bottom:6px}
+.lead{color:#bbb;font-size:16px;max-width:1190px;line-height:1.5;margin-bottom:28px}
+section{margin-bottom:56px}
+section h2{font-size:22px;font-weight:700;margin-bottom:6px}
+section h2 .tag{display:inline-block;font-size:13px;font-weight:700;background:#e9c15a;color:#111;border-radius:6px;padding:3px 8px;margin-left:10px;vertical-align:3px}
+.desc{color:#ccc;font-size:15px;line-height:1.5;max-width:1190px;margin-bottom:12px}
+.desc b{color:#fff}
+.meas{font-size:14px;color:#9fd29f;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.frame{width:1190px;height:670px;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #333}
+.frame img.shot{width:1190px;height:670px;display:block}
+
+/* ---------- stage 1920x1080 ---------- */
+.stage{position:relative;width:1920px;height:1080px;transform:scale(.6198);transform-origin:0 0;overflow:hidden;
+  background:
+    radial-gradient(ellipse 900px 520px at 52% 42%,rgba(150,20,40,.38),rgba(0,0,0,0) 70%),
+    radial-gradient(ellipse at 50% 30%,#1c1410 0%,#0b0806 60%,#050403 100%);
+  color:var(--txt)}
+.stage .arc{position:absolute;left:-80px;right:-80px;height:240px;border-top:3px solid rgba(233,193,90,.55);border-radius:50%;filter:drop-shadow(0 0 8px rgba(250,222,86,.6))}
+.hdr{position:absolute;left:0;top:0;width:1920px;height:65px;display:flex;align-items:center;padding:0 24px;
+  background:linear-gradient(#000,#120d09);border-bottom:2px solid #b8913a}
+.hdr .logo{font-weight:700;font-size:38px;letter-spacing:.5px;font-style:italic;color:#fff}
+.hdr .title{position:absolute;left:0;right:0;text-align:center;font-size:32px;font-weight:500;pointer-events:none}
+.hdr .round{margin-left:auto;font-size:32px;color:#cfc3a4;margin-right:40px}
+.hdr .round b{font-weight:400;color:#8e8470}
+.hdr .time{font-size:38px;font-weight:700}
+.hdr .date{font-size:15px;line-height:1.1;margin-left:8px;text-align:center}
+.gold{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* cylinder: frame image is 899x1750; reel opening x 22..77.5%, y 18.2..89.8%, window 45..64% */
+.cyl{position:absolute;aspect-ratio:899/1750}
+.cyl .reel{position:absolute;left:21%;right:21.5%;top:18.2%;bottom:10.2%;overflow:hidden;background:#000}
+.cyl .cell{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font-weight:500;color:#fff}
+.cyl .cell.r{background:linear-gradient(90deg,#5a0b16,#a3172c 50%,#5a0b16)}
+.cyl .cell.b{background:linear-gradient(90deg,#050505,#2a2724 50%,#050505)}
+.cyl .cell.g{background:linear-gradient(90deg,#063d1c,#139047 50%,#063d1c)}
+.cyl .cell.m{background:linear-gradient(90deg,#1a0f08,#3a2814 50%,#1a0f08);color:#f3dc8f}
+.cyl .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,0) 65%,rgba(0,0,0,.85) 100%)}
+.cyl .fr{position:absolute;inset:0;width:100%;height:100%}
+.cyl .lab{position:absolute;left:18%;right:18%;top:4.6%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.05;text-transform:uppercase}
+
+/* bonus tiles */
+.tile{position:absolute;aspect-ratio:1;background-size:100% 100%}
+.tile .n{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:700;color:#fff;text-shadow:0 2px 4px #000}
+.tile .x{position:absolute;left:0;right:0;top:72.5%;text-align:center;font-weight:700;color:#3a1f02}
+.tile .crown{position:absolute;left:18%;width:64%;top:21%}
+.btitle{position:absolute;background:url(img/titleFrame.png) center/100% 100% no-repeat;display:flex;align-items:flex-end;justify-content:center;font-weight:700;text-transform:uppercase;color:#fff}
+
+/* wheel placeholder */
+.wheel{position:absolute;border-radius:50%;padding:3.2%;background:conic-gradient(from 30deg,#7a5414,#f7ef8a,#b8862a,#fade56,#7a5414,#edc967,#7a5414);box-shadow:0 30px 60px rgba(0,0,0,.7),0 0 40px rgba(250,222,86,.25)}
+.wheel .pk{width:100%;height:100%;border-radius:50%;position:relative}
+.wheel .hub{position:absolute;inset:24%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6b4a26,#2a1a0c 70%);box-shadow:inset 0 0 0 6px #b8862a,inset 0 0 30px #000}
+.wheel .cap{position:absolute;inset:44%;border-radius:50%;background:var(--gold)}
+.wheel .note{position:absolute;left:0;right:0;bottom:-58px;text-align:center;font-size:20px;color:var(--mute)}
+
+/* players table */
+.tbl{position:absolute;background:rgba(20,14,10,.72);border:1px solid rgba(233,193,90,.35);border-radius:16px;overflow:hidden}
+.tbl .th,.tbl .tr{display:grid;align-items:center;column-gap:10px}
+.tbl .th{font-weight:700;color:var(--goldc);border-bottom:1px solid rgba(233,193,90,.35)}
+.tbl .tr{color:#eee;border-bottom:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+.tbl .tr.bot{color:#5d554a}
+.tbl .opt{text-align:center;white-space:nowrap}
+.tbl .sum{position:absolute;left:0;right:0;bottom:0;text-align:center;font-weight:700;color:#fff;border-top:1px solid rgba(233,193,90,.35);background:rgba(0,0,0,.4)}
+.tbl .sum span{color:#e9c15a}
+
+/* history bar */
+.hist{position:absolute;left:0;bottom:0;width:1920px;height:100px;display:flex;align-items:center;gap:0;padding-left:14px;
+  background:linear-gradient(#120d09,#000);border-top:2px solid #b8913a}
+.hist .lb{font-size:22px;font-weight:500;margin-right:26px;color:#cfc3a4}
+.hist .h{width:66px;text-align:center;font-size:30px;font-weight:700;position:relative}
+.hist .h.r{color:#e23a4f}.hist .h.b{color:#fff}.hist .h.g{color:#2fc566}
+.hist .h.m::before{content:"";position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border:3px solid var(--goldc);border-radius:50%}
+.hist .h.m::after{content:"\00d7 50";position:absolute;left:0;right:0;top:-30px;font-size:16px;color:var(--goldc)}
+</style>
+</head>
+<body>
+
+<h1>Royal Six Roulette, machete noul vizual</h1>
+<p class="lead">
+Toate trei folosesc aceeași paletă nouă: <b>negru + auriu</b>, roșul doar ca strălucire în centru și pe numerele roșii.
+Diferă doar așezarea. Ecranul real are 1920×1080; aici e micșorat la 62%.
+Datele sunt cele de pe ecranul live din 07.12.2026, runda 57551. Ce nu e real e scris pe gri.
+Ruleta din centru e un desen provizoriu: în joc vine modelul 3D <code>roulette.glb</code>.
+</p>
+
+<section>
+  <h2>ACUM</h2>
+  <p class="desc">Fundal vișiniu peste tot. Cilindrii au 128×424 px, bonusurile sunt mici și turtite, iar tabelul de jucători ocupă 454×750 px în dreapta, cu 2 rânduri în el. Centrul e gol.</p>
+  <div class="frame"><img class="shot" src="img/acum.jpg" alt="ecranul live acum"></div>
+</section>
+
+<section id="A">
+  <h2>A. Cilindri mari în stânga, tabel îngust<span class="tag">RECOMANDAT</span></h2>
+  <p class="desc"><b>Câștigi:</b> cilindrii cresc de 2,2 ori și rămân unde jucătorul îi știe deja; bonusurile stau pe un rând sub ei. <b>Pierzi:</b> tabelul se îngustează la 340 px, așa că se văd ~12 rânduri în loc de ~18.</p>
+  <div class="frame"><div class="stage" data-v="A"></div></div>
+  <p class="meas" data-m="A"></p>
+</section>
+
+<section id="B">
+  <h2>B. Cilindrii de o parte și de alta a ruletei</h2>
+  <p class="desc"><b>Câștigi:</b> totul se joacă în centru: număr stânga, ruletă, multiplicator dreapta. Ochiul nu mai sare în colț. <b>Pierzi:</b> ruleta 3D trebuie să fie mai mică (520 px), iar bonusurile urcă în stânga sus.</p>
+  <div class="frame"><div class="stage" data-v="B"></div></div>
+  <p class="meas" data-m="B"></p>
+</section>
+
+<section id="C">
+  <h2>C. Cilindri foarte mari, tabelul devine bandă jos</h2>
+  <p class="desc"><b>Câștigi:</b> cei mai mari cilindri (de 2,9 ori) și dreapta liberă pentru bonusuri mari. <b>Pierzi:</b> din tabel se văd doar ultimele 4 pariuri, pe o bandă deasupra rezultatelor; lista lungă de boți nu mai are loc.</p>
+  <div class="frame"><div class="stage" data-v="C"></div></div>
+  <p class="meas" data-m="C"></p>
+</section>
+
+<section>
+  <h2>Bonus gol: coroana în <code>defBonus.png</code></h2>
+  <p class="desc">Cât timp un bonus nu e tras, căsuța e <code>defBonus.png</code> cu coroana în interior (coroana e decupată din <code>matchBonus.png</code>). În machetele A/B/C ultimele 2 bonusuri sunt goale ca să se vadă starea.</p>
+</section>
+
+<script>
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const col=n=>n===0?'g':(RED.has(n)?'r':'b');
+const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+// real data from live screen, round 57551
+const BONUS=[[0,50],[31,855],[10,50],[5,50],null,null]; // last two empty to show crown state
+const HIST=[32,29,21,17,6,7,0,32,27,35,18,33,1,5,29,20,34,10,20,33,11,10,32,9,26,21,15];
+const HMARK=new Set([3,8,16]); // columns marked x50 on live bar
+const BETS=[['...501','0,95 Lei','Exact','30','- Lei'],['...502','0,95 Lei','Exact','31','- Lei']];
+
+function hdr(){return `<div class="hdr"><span class="logo">SUPERBET</span><span class="title gold">Royal Six Roulette</span>
+<span class="round">RUNDĂ <b>57551</b></span><span class="time">23:10:13</span><span class="date">07/12<br>2026</span></div>`}
+function arcs(){return `<div class="arc" style="top:560px"></div><div class="arc" style="top:250px;opacity:.35;left:200px;right:200px"></div>`}
+function cyl(x,y,w,label,vals,mult){
+  const h=w*1750/899, reelH=h*0.716, win=h*0.191, mid=(h*0.455-h*0.182)+win/2; // window centre inside reel
+  let cells='';
+  vals.forEach((v,i)=>{const top=mid-win/2+(i-2)*win;
+    const c=mult?'m':col(v);
+    cells+=`<div class="cell ${c}" style="top:${top}px;height:${win-2}px;font-size:${win*.46}px;${i===2?'':'opacity:.85'}">${mult?'×'+v:v}</div>`});
+  return `<div class="cyl" style="left:${x}px;top:${y}px;width:${w}px" data-cyl>
+    <div class="reel">${cells}<div class="shade"></div></div>
+    <img class="fr" src="img/cilindru.png" alt="">
+    <div class="lab gold" style="font-size:${w*.075}px">${label}</div></div>`;
+}
+function tile(x,y,s,b){
+  if(!b) return `<div class="tile" style="left:${x}px;top:${y}px;width:${s}px;background-image:url(img/defBonus.png)"><img class="crown" src="img/crown.png" alt="coroană"></div>`;
+  const [n,m]=b, img={r:'redBonus',b:'blackBonus',g:'greenBonus'}[col(n)];
+  return `<div class="tile" style="left:${x}px;top:${y}px;width:${s}px;background-image:url(img/${img}.png)">
+    <div class="n" style="font-size:${s*.34}px">${n}</div><div class="x" style="font-size:${s*.14}px">×${m}</div></div>`;
+}
+function btitle(x,y,w){return `<div class="btitle" style="left:${x}px;top:${y}px;width:${w}px;height:${w/3}px;font-size:${w*.06}px;padding-bottom:${w*.045}px">Numere bonus</div>`}
+function wheel(cx,cy,d){
+  const seg=360/37; let g=[];
+  ORDER.forEach((n,i)=>{const c=n===0?'#139047':(RED.has(n)?'#b3182f':'#111');g.push(`${c} ${i*seg}deg ${(i+1)*seg}deg`)});
+  return `<div class="wheel" style="left:${cx-d/2}px;top:${cy-d/2}px;width:${d}px;height:${d}px"><div class="pk" style="background:conic-gradient(${g.join(',')})"><div class="hub"></div><div class="cap"></div></div>
+  <div class="note">locul ruletei 3D (roulette.glb), desen provizoriu</div></div>`;
+}
+function table(x,y,w,h,rowH,fs,botRows){
+  const cols=`0.85fr 1fr 1fr 0.7fr`;
+  let r=`<div class="th" style="grid-template-columns:${cols};height:${rowH*1.3}px;font-size:${fs*1.15}px;padding:0 14px"><span style="grid-column:span 2">Pariu</span><span style="text-align:center">Opțiune</span><span style="text-align:right">Câștig</span></div>`;
+  BETS.forEach(b=>r+=`<div class="tr" style="grid-template-columns:${cols};height:${rowH}px;font-size:${fs}px;padding:0 14px"><span>${b[0]}</span><span>${b[1]}</span><span class="opt">${b[2]} ${b[3]}</span><span style="text-align:right">${b[4]}</span></div>`);
+  for(let i=0;i<botRows;i++) r+=`<div class="tr bot" style="height:${rowH}px;font-size:${fs*.9}px;padding:0 14px">${i===0?"rânduri de boți, vin din backend":""}</div>`;
+  return `<div class="tbl" data-tbl style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${r}
+    <div class="sum" style="height:${rowH*1.4}px;line-height:${rowH*1.4}px;font-size:${fs*1.3}px"><span>0 Câștiguri</span> / 2</div></div>`;
+}
+function hist(){return `<div class="hist"><span class="lb">Rezultate</span>${HIST.map((n,i)=>`<span class="h ${col(n)} ${HMARK.has(i)?'m':''}">${n}</span>`).join('')}</div>`}
+
+const NUMS=[24,5,33,16,8], MULTS=[455,355,50,1055,855];
+const V={
+ A(){ const w=265;
+   return hdr()+arcs()+cyl(40,82,w,'Număr<br>ruletă',NUMS)+cyl(330,82,w,'Multiplicator<br>bonus',MULTS,1)
+     +btitle(135,600,360)+BONUS.map((b,i)=>tile(125+(i%3)*130,725+Math.floor(i/3)*125,120,b)).join('')
+     +wheel(1110,490,600)+table(1560,130,340,700,50,20,10)+hist();},
+ B(){ const w=300;
+   return hdr()+arcs()+btitle(20,75,330)+BONUS.map((b,i)=>tile(30+(i%2)*150,200+Math.floor(i/2)*150,140,b)).join('')
+     +cyl(390,115,w,'Număr<br>ruletă',NUMS)+wheel(965,500,520)+cyl(1240,115,w,'Multiplicator<br>bonus',MULTS,1)
+     +table(1580,130,320,700,48,19,10)+hist();},
+ C(){ const w=370;
+   return hdr()+arcs()+cyl(20,72,w,'Număr<br>ruletă',NUMS)+cyl(400,72,w,'Multiplicator<br>bonus',MULTS,1)
+     +wheel(1120,430,560)+btitle(1450,80,440)+BONUS.map((b,i)=>tile(1480+(i%2)*200,240+Math.floor(i/2)*190,180,b)).join('')
+     +strip()+hist();}
+};
+function strip(){
+  const items=[...BETS.map(b=>`<span style="color:#eee">${b[0]} · ${b[1]} · ${b[2]} ${b[3]}</span>`),...Array(2).fill('<span style="color:#5d554a">bot, din backend</span>')];
+  return `<div class="tbl" data-tbl style="left:740px;top:885px;width:1160px;height:80px;display:flex;align-items:center;gap:26px;white-space:nowrap;padding:0 22px;font-size:19px;border-radius:14px">
+   <b style="color:#e9c15a;font-size:22px">Pariuri</b>${items.join('')}<span style="margin-left:auto;font-weight:700"><span style="color:#e9c15a">0 Câștiguri</span> / 2</span></div>`;
+}
+document.querySelectorAll('.stage').forEach(s=>s.innerHTML=V[s.dataset.v]());
+addEventListener('load',()=>{
+  document.querySelectorAll('.stage').forEach(s=>{
+    const c=s.querySelector('[data-cyl]'), t=s.querySelector('[data-tbl]'), tl=s.querySelector('.tile');
+    const k=1/.6198, R=e=>e.getBoundingClientRect();
+    const cr=R(c), tr=R(t), lr=R(tl);
+    s.closest('section').querySelector('.meas').textContent=
+     `măsurat la 1920×1080: cilindru ${Math.round(cr.width*k)}×${Math.round(cr.height*k)} px (acum 128×424) · bonus ${Math.round(lr.width*k)}×${Math.round(lr.height*k)} px · tabel ${Math.round(tr.width*k)}×${Math.round(tr.height*k)} px (acum 454×750)`;
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+// Full-size 1920x1080 screenshots of the local game copy at the start of a live round,
+// when the 3D wheel is on screen and no pop-up covers it.
+// node out/shoot.mjs <out_dir> <name>=<url> [<name>=<url> ...]
+// Each page is kept open at least 15 s (model load), then captured at second 1-6 of a minute
+// (the live round begins at second 0; measured on the live game).
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const [outDir, ...jobs] = process.argv.slice(2);
+mkdirSync(outDir, { recursive: true });
+const PORT = 9300 + Math.floor(Math.random() * 500);
+const profile = resolve('out', `chrome-profile-shoot-${Date.now()}`);  // fresh each run (a reused profile hands off to a running Chrome), always under out/ (gitignored)
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${PORT}`,
+  '--remote-allow-origins=*', '--window-size=1920,1080', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required',
+  `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+try {
+  let tabs;
+  for (let i = 0; i < 150 && !tabs; i++) { await sleep(200); try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); } catch {} }
+  if (!tabs) throw new Error('Chrome DevTools did not answer');
+  const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise(r => ws.addEventListener('open', r, { once: true }));
+  let id = 0; const waits = new Map();
+  ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (waits.has(m.id)) { waits.get(m.id)(m); waits.delete(m.id); } });
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; waits.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  for (const job of jobs) {
+    const [name, url] = job.split(/=(.+)/);
+    await send('Page.navigate', { url: 'about:blank' });
+    await send('Page.navigate', { url });
+    const t0 = Date.now();
+    while (true) {
+      await sleep(500);
+      const s = new Date().getSeconds();
+      if (Date.now() - t0 > 15000 && s >= 1 && s <= 6) break;
+    }
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(outDir, `${name}.png`), Buffer.from(shot.result.data, 'base64'));
+    console.log(name, 'captured at second', new Date().getSeconds());
+  }
+  ws.close();
+} finally { chrome.kill(); }

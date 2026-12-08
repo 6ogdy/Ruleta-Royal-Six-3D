@@ -1,0 +1,43 @@
+/* Black and gold theme over the live game's own CSS (index-0jaCMdVN.css).
+   Only colours change; every size and position stays as in the live game.
+   Applied when the page is opened with the class "theme-negru" on <html>. */
+.theme-negru .App{background-image:url(./background-negru.png)!important}
+/* was linear-gradient(rgba(138,21,41,.91), rgba(37,6,14,.16)) */
+.theme-negru .header{background:linear-gradient(#0d0a07eb,#0d0a0729)!important}
+/* was linear-gradient(#25060ed9,#41071399) */
+.theme-negru .HistoryBar{background:linear-gradient(to bottom,#0a0806d9,#16110b99)!important}
+/* was #50183980 */
+.theme-negru .CrashStatus .CrashStatus__rows{background:#1a140e80!important}
+/* was linear-gradient(120deg,#47091fdb,#1b0513eb) border #511025 */
+.theme-negru .HowToPlayMesages .con-message{background:linear-gradient(120deg,#1c160edb,#0a0806eb)!important;border-color:#5a4520!important}
+/* was #5018394d and #581f42 -> #410c2a */
+.theme-negru .con-Timer .con-progressBar .progressBar{background:#3a2c124d!important}
+.theme-negru .con-Timer .con-progressBar .progressBar .fill{background:linear-gradient(to bottom,#f5c86a,#a57618)!important}
+/* multiplier reel cells: was #651323 */
+.theme-negru .reel-face.burgundi{background-color:#2a2116!important}
+
+/* Empty bonus tile (no red/black/green class = defBonus.png): crown inside, as in the brief.
+   Not tied to the theme class, so it shows on both backgrounds. */
+.con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{
+  content:"";position:absolute;left:20%;top:22%;width:60%;height:34%;
+  background:url(./crown.png) center/contain no-repeat;pointer-events:none}
+
+/* "NUMERE BONUS" frame and empty bonus tiles: the game's own images, maroon recoloured to black
+   (out/theme_bg.py); gold kept as drawn. Was titleFrame-DdYHsjsb.png and defBonus-BuNeE5GK.png. */
+
+/* New luxury art (Higgsfield, fitted to the original geometry by out/fit_asset.py, warmed by out/warm_gold.py).
+   Every tile now has the same outline, so all use the black tile's 101% sizing. */
+.theme-negru .con-BonusCylinderAnimation:after{background-image:url(./lux/cilindru.png)!important}
+.theme-negru .con-NumereBonus .numere-bonus-title:before{background-image:url(./lux/titleFrame.png)!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.red{background-image:url(./lux/redBonus.png)!important;background-size:101% 101%!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.black{background-image:url(./lux/blackBonus.png)!important;background-size:101% 101%!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.green{background-image:url(./lux/greenBonus.png)!important;background-size:101% 101%!important}
+.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-image:url(./lux/defBonus.png)!important;background-size:101% 101%!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.red.is-result-match:before{background-image:url(./lux/matchBonusred.png)!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.black.is-result-match:before{background-image:url(./lux/matchBonusblack.png)!important}
+.theme-negru .con-NumereBonus .numere-bonus-item.green.is-result-match:before{background-image:url(./lux/matchBonusgreen.png)!important}
+
+/* Three generated black-dominant backgrounds with limited gold accents (Higgsfield, theme/bg/), picked with #t=b1..b3. */
+.theme-negru.theme-b1 .App{background-image:url(./bg/bg1.jpg)!important}
+.theme-negru.theme-b2 .App{background-image:url(./bg/bg2.jpg)!important}
+.theme-negru.theme-b3 .App{background-image:url(./bg/bg3.jpg)!important}

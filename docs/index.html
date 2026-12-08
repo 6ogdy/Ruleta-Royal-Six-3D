@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Royal Six Roulette, demo ruletă 3D</title>
+<style>
+  /* same scaling as the live scaling.html: a 1920x1080 frame scaled to the window */
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
+  #frame{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}
+  #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;
+    background:rgba(10,8,6,.88);border:1px solid #b8913a;border-radius:12px;z-index:5;transition:opacity .4s}
+  #bar.hide{opacity:0}
+  #bar button{min-height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:1px solid #6b5422;
+    background:#16110b;color:#f3e6c4;font-size:15px;cursor:pointer}
+  #bar button[aria-pressed=true]{background:linear-gradient(45deg,#fade56,#f7ef8a,#f5b95b,#edc967);color:#1a1205;border-color:#fade56}
+  #bar .sep{width:1px;background:#6b5422;margin:4px}
+  #bar{flex-direction:column;align-items:center;width:max-content;max-width:96vw;box-sizing:border-box}
+  #bar .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+</style>
+</head>
+<body>
+<iframe id="frame" allow="autoplay"></iframe>
+<div id="bar" role="toolbar" aria-label="Variante ruletă">
+  <div class="row">
+  <button data-v="L1">1 Coroană</button>
+  <button data-v="L2">2 Octogon</button>
+  <button data-v="">Ruleta actuală</button>
+  </div>
+  <div class="row">
+  <button data-t="negru">Negru-auriu</button>
+  <button data-t="b1">Marmură neagră</button>
+  <button data-t="b2">Draperii negre</button>
+  <button data-t="b3">Ramă fină</button>
+  <button data-t="">Fundal actual</button>
+  </div>
+</div>
+<script>
+  let frame = document.getElementById("frame"); const bar = document.getElementById("bar");
+  const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    frame.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  const st = { v: 'L1', t: 'negru' };
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.has('v')) st.v = q.get('v'); if (q.has('t')) st.t = q.get('t');
+  function load() {
+    bar.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.v));
+    bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === st.t));
+    location.hash = `v=${st.v}&t=${st.t}`;
+    // fresh iframe each time: the game reads the hash only at start, and a query string
+    // would be taken by the game as its own client parameter
+    const f = frame.cloneNode(); frame.replaceWith(f); frame = f; fit();
+    frame.src = `joc.html#v=${st.v}&t=${st.t}`;
+  }
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if ('v' in b.dataset) st.v = b.dataset.v; else st.t = b.dataset.t; load(); });
+  let h; const wake = () => { bar.classList.remove('hide'); clearTimeout(h); h = setTimeout(() => bar.classList.add('hide'), 3000); };
+  addEventListener('mousemove', wake); wake(); load();
+</script>
+</body>
+</html>
