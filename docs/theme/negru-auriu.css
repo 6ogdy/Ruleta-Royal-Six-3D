@@ -19,7 +19,7 @@
 /* Empty bonus tile (no red/black/green class = defBonus.png): crown inside, as in the brief.
    Not tied to the theme class, so it shows on both backgrounds. */
 .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{
-  content:"";position:absolute;left:20%;top:22%;width:60%;height:34%;
+  content:"";position:absolute;left:27%;top:17%;width:46%;height:40%;
   background:url(./crown.png) center/contain no-repeat;pointer-events:none}
 
 /* "NUMERE BONUS" frame and empty bonus tiles: the game's own images, maroon recoloured to black
