@@ -21,20 +21,6 @@
   content:"";position:absolute;left:27%;top:17%;width:46%;height:40%;
   background:url(./crown.png) center/contain no-repeat;pointer-events:none}
 
-/* "NUMERE BONUS" frame and empty bonus tiles: the game's own images, maroon recoloured to black
-   (out/theme_bg.py); gold kept as drawn. Was titleFrame-DdYHsjsb.png and defBonus-BuNeE5GK.png. */
-
-/* New luxury art (Higgsfield, fitted to the original geometry by out/fit_asset.py, warmed by out/warm_gold.py).
-   Every tile now has the same outline, so all use the black tile's 101% sizing. */
-.theme-negru .con-BonusCylinderAnimation:after{background-image:url(./lux/cilindru.png)!important}
-.theme-negru .con-NumereBonus .numere-bonus-title:before{background-image:url(./lux/titleFrame.png)!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.red{background-image:url(./lux/redBonus.png)!important;background-size:101% 101%!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.black{background-image:url(./lux/blackBonus.png)!important;background-size:101% 101%!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.green{background-image:url(./lux/greenBonus.png)!important;background-size:101% 101%!important}
-.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-image:url(./lux/defBonus.png)!important;background-size:101% 101%!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.red.is-result-match:before{background-image:url(./lux/matchBonusred.png)!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.black.is-result-match:before{background-image:url(./lux/matchBonusblack.png)!important}
-.theme-negru .con-NumereBonus .numere-bonus-item.green.is-result-match:before{background-image:url(./lux/matchBonusgreen.png)!important}
 
 /* Four casino hall backgrounds (Higgsfield, generated sharp at 2688x1520, sharp originals in the private archive, surse/bg-sala/), picked with #t=s1..s4.
    The blur and the darkening under the side panels are done here, not in the image, so both stay adjustable:
@@ -50,3 +36,38 @@
 .theme-s2{--sala-img:url(./bg/sala2.jpg)}
 .theme-s3{--sala-img:url(./bg/sala3.jpg)}
 .theme-s4{--sala-img:url(./bg/sala4.jpg)}
+
+/* Minimal left panels (variant C picked by the owner 2026-12-09): one shared wine panel with a thin copper outline behind the whole left column.
+   Palette: wine red and copper. Replaces the game's gold frame images (cilindru, titleFrame, *Bonus.png, matchBonus*.png) with flat CSS. */
+:root.theme-negru{--cu:#c8865a;--cu-hi:#f6d3b5;--cu-line:#a8683f;--wine:rgba(30,9,12,.82);--t-red:#8f1a22;--t-black:#1b1315;--t-green:#1d6b3e}
+/* cylinders: the frame image goes; :after becomes the outline of the result row (middle cell of the reel) */
+:root.theme-negru .con-BonusCylinderAnimation{width:186px;height:480px;border-radius:14px}
+:root.theme-negru .con-BonusCylinderAnimation:after{background-image:none!important;width:128px!important;height:87px!important;left:29px!important;top:218px!important;box-sizing:border-box;border:2px solid var(--cu);border-radius:6px;z-index:3!important}
+:root.theme-negru .reel-overlay{margin:0}
+:root.theme-negru .reel-viewport{border-radius:6px}
+:root.theme-negru .reel-face.red{background-color:var(--t-red)!important}
+:root.theme-negru .reel-face.black,:root.theme-negru .reel-face.burgundi{background-color:var(--t-black)!important}
+:root.theme-negru .reel-face.green{background-color:var(--t-green)!important}
+/* titles: flat copper, straight (the game bends each letter with an inline transform) */
+:root.theme-negru :is(.gold-title,.gold-title2){background:none!important;-webkit-text-fill-color:var(--cu)!important;color:var(--cu)!important;filter:none!important;font-size:17px!important;line-height:20px!important;letter-spacing:.04em;top:6px!important}
+:root.theme-negru :is(.gold-title,.gold-title2) div{transform:none!important;-webkit-text-fill-color:var(--cu)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-title:before{background-image:none!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-title-text{background:none!important;-webkit-text-fill-color:var(--cu)!important;color:var(--cu);font-size:22px!important;letter-spacing:.12em}
+/* bonus tiles: flat colour, multiplier in light copper (--cu-hi, contrast 4.6 on green, 6.4 on red) */
+:root.theme-negru .con-NumereBonus .numere-bonus-item{background-image:none!important;border-radius:10px;overflow:hidden;box-sizing:border-box;margin:4px!important;width:124px!important;height:112px!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-color:var(--wine);background-image:none!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{left:34%!important;top:30%!important;width:32%!important;height:32%!important;filter:sepia(1) hue-rotate(-18deg) saturate(1.6) brightness(.8);opacity:.55}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.red{background-color:var(--t-red)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.black{background-color:var(--t-black)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.green{background-color:var(--t-green)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item .numere-bonus-number{line-height:80px!important;height:72px!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item .numere-bonus-multiplier{color:var(--cu-hi)!important;font-size:24px!important;height:40px!important;line-height:40px!important;width:100%;text-align:center}
+/* winning tile: copper outline and glow instead of the gold matchBonus image */
+:root.theme-negru .con-NumereBonus .numere-bonus-item.is-result-match:before{background-image:none!important;top:0!important;box-sizing:border-box;border:3px solid var(--cu);border-radius:10px;box-shadow:inset 0 0 18px rgba(200,134,90,.45)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.is-result-match .numere-bonus-number{background:none!important;-webkit-text-fill-color:#fff!important;line-height:80px!important;font-size:44px!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.is-result-match .numere-bonus-multiplier{top:72px!important;color:var(--cu)!important}
+
+/* the shared panel; the blocks inside have no outline */
+:root.theme-negru .bonus-cylinders:before{content:"";position:absolute;left:58px;top:132px;width:424px;height:816px;background:var(--wine);border:1px solid var(--cu-line);border-radius:14px;box-sizing:border-box}
+:root.theme-negru .con-BonusCylinderAnimation{background:rgba(0,0,0,.3)}
+:root.theme-negru .numere-bonus-title:after{content:"";position:absolute;left:0;right:0;top:-12px;height:1px;background:var(--cu-line);opacity:.6}

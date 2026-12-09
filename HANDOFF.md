@@ -1,5 +1,16 @@
 # Handoff for the next session
 
+## Update 2026-12-09 (late night): minimal left panels, variant C
+
+The owner found the gold frames of the left panels "too much". Three CSS variants were shown (A thin copper line per block, B no frames, C one shared panel); the owner picked **C**. It is now the theme's look whenever `#t=s1..s4` is on (block at the end of `docs/theme/negru-auriu.css`, `:root.theme-negru` rules):
+
+- One wine panel (`--wine`) with a 1px copper outline (`--cu-line`) behind the whole left column (`.bonus-cylinders:before`); no frame images. The cylinders' `:after` is now the copper outline of the result row; titles are flat copper and straight (the game's per-letter curve is an inline transform, overridden).
+- Bonus tiles are flat red / black / green (`--t-red`, `--t-black`, `--t-green`), multiplier in light copper `--cu-hi` (#f6d3b5: contrast 4.6 on green, 6.4 on red; plain copper was 2.17 on green). Empty tiles keep the crown, tinted copper and dimmed.
+- The CSS lines pointing at `docs/theme/lux/*.png` were removed; the images are still in the folder, unused by the theme (delete only with the owner's OK).
+- Not seen live: the winning tile (`is-result-match`, copper outline instead of the gold `matchBonus*.png`): it only shows when the ball lands on a bonus number, which did not happen in several minutes of watching.
+- `out/shoot.mjs` takes `SEC=14-22` (capture window, tiles are filled from about second 9), `SIZE=390x844` and `DPR=3`. `out/planse_sheet.py` puts the left-panel crops side by side; `out/contrast.py` gives WCAG ratios.
+- At phone widths the whole 1920x1080 game is scaled down (about 0.2 at 390 wide), so the panel titles are about 3.5 CSS px there. That is the existing scaling, not this change.
+
 ## Update 2026-12-09 (night): M1 rebuilt in Blender
 
 The owner rejected the recoloured M1 ("not like the reference"). M1 (`docs/img/variante/M1.glb`) is now rebuilt in Blender 4.2, run from the command line (the Blender MCP add-on was not connected):
