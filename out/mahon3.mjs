@@ -12,8 +12,9 @@ import { prune } from '@gltf-transform/functions';
 
 const [,, inPath, dir, outPath, expArg] = process.argv;
 const EXPOSURE = Number(expArg ?? 0.6);
-const TURRET_GAIN = 3.4;                          // the metal reads darker in the game than in the reference
-const TURRET_TINT = [0.8, 1, 1];                 // less red: reference turret (129,69,40), ours was (129,51,29)
+const TURRET_GAIN = 2.4;                          // 3.4 with the gold bake burned the turret to cream (225, 202, 155)
+const TURRET_TINT = [1, 1, 1];                   // gold now comes from the bake itself (was [0.8, 1, 1] to take the red out of copper)
+const RING = 0.73;                                // inside ends at 0.73 of the rim, as on the reference (same rule as out/blender/mahon3.py)
 const CLEARCOAT = 1.0;                            // live lacquer on the inside (the game's lights make the highlights)
 const SMAX = 4.0;                                   // the bake PNGs hold radiance / SMAX (out/blender/mahon3.py)
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -35,6 +36,17 @@ function baked(name, file, gain = 1, tint = [1, 1, 1]) {
 const insideMat = baked('inside', 'bake_inside.png')
   .setExtension('KHR_materials_clearcoat', cc.createClearcoat().setClearcoatFactor(CLEARCOAT).setClearcoatRoughnessFactor(0.08));
 for (const p of node('geo1_inside_0').getMesh().listPrimitives()) p.setMaterial(insideMat);
+
+// grow the inside in x and z (file units, Y up) to RING of the live rim; the outside from Blender is squeezed to meet it
+const rOf = (n) => { let m = 0; for (const p of node(n).getMesh().listPrimitives()) { const a = p.getAttribute('POSITION').getArray();
+  for (let i = 0; i < a.length; i += 3) m = Math.max(m, Math.hypot(a[i], a[i + 2])); } return m; };
+const F = RING * rOf('geo1_outside_0') / rOf('geo1_inside_0');
+for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
+  const a = p.getAttribute('POSITION'); const arr = a.getArray().slice();
+  for (let i = 0; i < arr.length; i += 3) { arr[i] *= F; arr[i + 2] *= F; }
+  a.setArray(arr);
+}
+console.log('inside scaled x' + F.toFixed(4));
 
 // turret and outside: geometry from the Blender export (file units, Y up): the new copper turret, and the
 // outside with its 8 deflector diamonds made identical and radial

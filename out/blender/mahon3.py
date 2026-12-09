@@ -100,6 +100,24 @@ def diamonds():
     outside.data.update()
 diamonds()
 
+# ---------------- proportions of the reference top view (out/ref_radii.py on 1_sus.png, outer radius = 1) ----------------
+# reference: number ring and its copper edge end at 0.73, wood bowl 0.74-0.90, rim 0.91-0.99. Live wheel: inside ends at 0.653.
+# The ball replay is fixed in world units (out/ball_phases.py: track 0.842, pocket 0.487 of the rim radius), so only
+# the inside grows (x and y, heights kept: the pocket at 0.487 stays inside the pocket band 0.46-0.58) and the bowl
+# between it and the ball track (r < KEEP) is squeezed; the track, the wall and the rim do not move.
+RING = 0.73; KEEP = 0.80
+def rmax(o): return max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices)
+R_out, R_in = rmax(outside), rmax(inside)
+F = RING * R_out / R_in
+inside.data.transform(Matrix.Diagonal((F, F, 1, 1)))
+k_in, k_keep = R_in * F, KEEP * R_out
+for v in outside.data.vertices:
+    r = math.hypot(v.co.x, v.co.y)
+    if r < k_keep:
+        nr = k_in + (r - R_in) * (k_keep - k_in) / (k_keep - R_in); v.co.x *= nr / r; v.co.y *= nr / r
+outside.data.update()
+print("inside scaled x%.4f: ring ends at %.4f of the rim" % (F, rmax(inside) / rmax(outside)))
+
 # ---------------- turret: lathe after 5_turela.png (pixels: radius from the axis, y down; 0.000368 m per px x100) ----------------
 old = objs["geo1_turret_0"]
 zb = min((old.matrix_world @ v.co).z for v in old.data.vertices)            # base height 0.121 (x100 units)
@@ -136,7 +154,11 @@ bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))   # flat steps stay
 def img(name, colour=True):
     im = bpy.data.images.load(os.path.join(tex, name)); im.colorspace_settings.name = "sRGB" if colour else "Non-Color"; return im
 
-def material(name, albedo, cu, cu_rough=0.26, metal=True, cu_colour=(0.90, 0.42, 0.24, 1)):
+# satin gold (linear), owner 2026-12-10: "gold mai satinat, nu cupru si nu rosiatica". Target after the warm light
+# (1, 0.82, 0.62): linear (0.95, 0.58, 0.095), about sRGB (250, 200, 85). With (0.95, 0.83, 0.48) the rim read
+# beige-khaki in the game, (198, 179, 131): too much blue.
+GOLD = (0.95, 0.71, 0.15, 1)
+def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; n = nt.nodes; L = nt.links
     b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
@@ -158,11 +180,11 @@ def material(name, albedo, cu, cu_rough=0.26, metal=True, cu_colour=(0.90, 0.42,
 def set_mat(o, m):
     o.data.materials.clear(); o.data.materials.append(m)
 
-set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=(0.42, 0.18, 0.08, 1)))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
-set_mat(outside, material("Mahogany_outside", "outside_albedo.png", "outside_cu.png", 0.10))   # rim copper sharper: small bright glints as on the reference
-cm = bpy.data.materials.new("Copper"); cm.use_nodes = True
+set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=(0.48, 0.36, 0.08, 1)))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
+set_mat(outside, material("Mahogany_outside", "outside_albedo.png", "outside_cu.png", 0.24))   # satin: soft glints, not mirror spots
+cm = bpy.data.materials.new("Gold"); cm.use_nodes = True
 cb = next(x for x in cm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
-cb.inputs["Base Color"].default_value = (1.0, 0.64, 0.42, 1); cb.inputs["Metallic"].default_value = 1; cb.inputs["Roughness"].default_value = 0.08
+cb.inputs["Base Color"].default_value = GOLD; cb.inputs["Metallic"].default_value = 1; cb.inputs["Roughness"].default_value = 0.24
 set_mat(tur, cm)
 
 # ---------------- light: dark warm room, a ring of ceiling spots, a soft overhead key ----------------
@@ -180,7 +202,7 @@ e = ramp.color_ramp.elements.new(0.8); e.color = (0.02, 0.011, 0.006, 1)       #
 e = ramp.color_ramp.elements.new(1.0); e.color = (0.03, 0.018, 0.01, 1)   # dark ceiling: a bright one greys the lacquer (out/ring_means.py)
 wl.new(ramp.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 1.0
 
-def light(name, kind, loc, energy, size, colour=(1, 0.82, 0.62)):
+def light(name, kind, loc, energy, size, colour=(1, 0.82, 0.62)):   # warm: the mahogany needs it (neutral (1,.9,.76) turned the cone (122,79,61), reference (68,12,1)); GOLD is compensated
     d = bpy.data.lights.new(name, kind); d.energy = energy; d.color = colour
     if kind == "AREA": d.size = size
     else: d.shadow_soft_size = size

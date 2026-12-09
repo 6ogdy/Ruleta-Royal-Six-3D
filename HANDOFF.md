@@ -1,5 +1,15 @@
 # Handoff for the next session
 
+## Update 2026-12-10: M1 in satin gold, reference proportions
+
+Owner: same proportions as the reference, and "gold mai satinat, nu cupru si nu rosiatica".
+- Proportions (`out/ref_radii.py` on `out/ref/gpt26/1_sus.png`, outer radius = 1): reference number ring ends at 0.73, live wheel at 0.653. The inside now grows x1.1182 in x/y (heights kept) in both `out/blender/mahon3.py` and `out/mahon3.mjs` (`RING = 0.73`); the outside bowl below 0.80 is squeezed to meet it. Track, wall and rim do not move.
+- Why only that: the ball is replayed in world units (`out/wheel_bounds.mjs` + `out/ball_phases.py`: track 0.842, pocket rest 0.487 of the rim). Pocket 0.487 stays inside the new pocket band (0.46-0.58). The game places the number text from the inside's size: text radius 0.581 -> 0.650, measured.
+- Still different: wood bowl 0.73-0.86 (reference 0.74-0.90, the ball track sets 0.86); side height of the body not changed.
+- Gold: base `GOLD = (0.95, 0.71, 0.15)` (warm lights kept: neutral light greyed the mahogany), satin roughness 0.24, frets (0.48, 0.36, 0.08), `TURRET_TINT` back to [1, 1, 1], `TURRET_GAIN` 2.4. Measured in the game: rim (199,169,75), turret (212,171,73), was copper / cream (225,202,155).
+- Rebuild: copy `out/mahon3/*_albedo.png *_cu.png` into a work folder, then the same commands as below with that folder (bake ~3.5 min at 128 samples).
+- Not checked: the ball landing in the bigger pockets on M1 (the NaN issue above hides it).
+
 ## Note for the IT team (2026-12-10): the ball flickers with M1
 
 With `#v=M1` the ball blinks during the spin. Measured in the running game (three.js scene caught through the `__THREE_DEVTOOLS__` hook, `out/ball_probe.mjs`, then `out/nan_count.py`): the ball's world position is `NaN` in about 75% of frames (406 of 541) with M1, 0 of 541 with the live wheel (`#t=s1`, `docs/img/roulette.glb`), same round. Three.js does not draw a mesh at `NaN`, hence the blinking.
