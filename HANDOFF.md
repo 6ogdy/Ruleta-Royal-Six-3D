@@ -2,10 +2,13 @@
 
 ## Update 2026-12-09 (evening): client feedback, mahogany wheel and casino halls
 
-The client asked for the wheel and background of their own reference screen: a glossy mahogany wheel with copper rims and a classic copper turret, and a casino hall behind it. Done, not yet pushed at the time of writing:
+The client asked for the wheel and background of their own reference screen: a glossy mahogany wheel with copper rims and a classic copper turret, and a casino hall behind it. Done and pushed (public 6da84f1, archive 92a865c):
 
 - Wheel `docs/img/variante/M1.glb`, built from the live game's own wheel (`docs/img/roulette.glb`) by `out/mahogany.py` (textures: mahogany wood, sunburst veneer on the cone, copper lips on the rim, baked copper turret texture) and `out/mahogany.mjs` (clearcoat on the wood, a tiered copper turret as a lathe inside the old turret's bounds, top 0.3369).
 - Backgrounds `docs/theme/bg/sala1..4.jpg` (1920x1080), generated sharp at 2688x1520 (sharp originals, for Figma or a new blur: private archive `surse/bg-sala/`). Blur and the darkening under the side panels are in `docs/theme/negru-auriu.css` (`--sala-blur`, `--sala-dim`, the `.App::before` and `::after` layers), so they can be tuned without new images. `#b=<px>` in the link sets the blur.
+- Rebuild the wheel: `python3 out/glb_images.py docs/img/roulette.glb out/tex_orig`, then `python3 out/mahogany.py out/tex_orig out/tex_new` (needs Pillow and numpy), then `node out/mahogany.mjs docs/img/roulette.glb out/tex_new docs/img/variante/M1.glb` (same npm packages as crown3d.mjs). Material and colour numbers are at the top of each script.
+- Screenshots: `node out/shoot.mjs <out_dir> name=http://localhost:<port>/joc.html#v=M1&t=s1` with `docs/` served on any port but 8766. The script has the Windows Chrome path; on a Mac use `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`.
+- Not checked yet: the live Pages link in a real browser, phone widths, speed on the owner's screen. Waiting for the client's reaction to M1 and Sala 1 to 4.
 - Selector: wheel Mahon or current; background Sala 1 to 4 or current. L1, L2, `background-negru.png` and `bg1..3.jpg` were removed from the public repo and copied to the private archive under `versiuni/2026-12-09-coroana-octogon/`. The open items below about L1 and L2 no longer apply to the public demo.
 
 State at the end of the session of 2026-12-08. Everything below is pushed unless it says otherwise.
