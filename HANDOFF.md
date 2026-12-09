@@ -1,5 +1,17 @@
 # Handoff for the next session
 
+## Update 2026-12-09 (night): M1 rebuilt in Blender
+
+The owner rejected the recoloured M1 ("not like the reference"). M1 (`docs/img/variante/M1.glb`) is now rebuilt in Blender 4.2, run from the command line (the Blender MCP add-on was not connected):
+
+- Inside (pockets, number ring) keeps the live game's mesh: the ball is replayed from recorded frames (`setTranslation(uK(d0[1]))` in the game bundle) and the number text sits at `0.445` of the inside's size, so that geometry must not move. The outside keeps the live mesh **without the 8 deflector diamonds** (owner's request); a filmed round landed on the announced number (33). Not seen at 4 fps: whether the ball jumps where the diamonds were.
+- New copper turret, a lathe after the GPT Image 2.6 view `5_turela` (the 6 regenerated views of the client's wheel are local only, `out/ref/gpt26/`, not in this repo), same top `0.3369` as before.
+- Lighting is baked in Cycles from the game's camera (`bake.view_from = ACTIVE_CAMERA`) and travels as an emissive texture with `KHR_materials_emissive_strength`; base colour black and `KHR_materials_specular` 0, so the game's lights (ambient 0.25, directional 8) and its ACES tone mapping do not wash it out.
+- Rebuild: `python3 out/glb_images.py docs/img/roulette.glb out/tex_orig`, `python3 out/mahon3_tex.py out/tex_orig out/mahon3` (albedo and copper masks), then `blender -b --factory-startup --python out/blender/mahon3.py -- <abs roulette.glb> <abs out/mahon3> <abs out/mahon3> bake 128` (absolute paths; `preview` renders two views instead), then `node out/mahon3.mjs docs/img/roulette.glb out/mahon3 docs/img/variante/M1.glb 0.5` (last number: exposure; turret gain and tint at the top of the script).
+- Traps found: the live number ring faces point down (flipped only for the bake); the pocket frets' UVs are islands in the texture corners (`rr > 1790`); imported parts stay selected, so a UV unwrap in edit mode hits them too; a rough dielectric base layer turns any bright emitter into a grey haze on the lacquer (the turret's light strips are light-linked to the turret only).
+- Compare with the reference: `node out/shoot.mjs out/cmp_m1 m=http://localhost:<port>/joc.html#v=M1&t=s1`, then `python3 out/pair.py out/cmp_m1/m.png out/cmp_m1/pair.jpg` (needs the client's screenshot at `out/ref/client_wheel.png`, private, not in this repo). Film a round: `node out/film.mjs <dir> 75 <url>`.
+- Still different from the reference: ring proportions (number ring at 0.62 of the wheel radius, reference 0.73; changing it means new inside geometry and moving the number text), the game's top-down camera, the number font (troika text in the game).
+
 ## Update 2026-12-09 (evening): client feedback, mahogany wheel and casino halls
 
 The client asked for the wheel and background of their own reference screen: a glossy mahogany wheel with copper rims and a classic copper turret, and a casino hall behind it. Done and pushed (public 6da84f1, archive 92a865c):
