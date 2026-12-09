@@ -14,6 +14,8 @@ const profile = resolve('out', `chrome-profile-shoot-${Date.now()}`);  // fresh 
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${PORT}`,
   '--remote-allow-origins=*', '--window-size=1920,1080', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required',
   `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const [W, H] = (process.env.SIZE || '1920x1080').split('x').map(Number);  // viewport, e.g. SIZE=390x844
+const [SLO, SHI] = (process.env.SEC || '1-6').split('-').map(Number);  // capture window in seconds of the minute (default: round start)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   let tabs;
@@ -24,7 +26,7 @@ try {
   let id = 0; const waits = new Map();
   ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (waits.has(m.id)) { waits.get(m.id)(m); waits.delete(m.id); } });
   const send = (method, params = {}) => new Promise(r => { const i = ++id; waits.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: Number(process.env.DPR || 1), mobile: W < 768 });
   for (const job of jobs) {
     const [name, url] = job.split(/=(.+)/);
     await send('Page.navigate', { url: 'about:blank' });
@@ -33,7 +35,7 @@ try {
     while (true) {
       await sleep(500);
       const s = new Date().getSeconds();
-      if (Date.now() - t0 > 15000 && s >= 1 && s <= 6) break;
+      if (Date.now() - t0 > 15000 && s >= SLO && s <= SHI) break;
     }
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(outDir, `${name}.png`), Buffer.from(shot.result.data, 'base64'));
