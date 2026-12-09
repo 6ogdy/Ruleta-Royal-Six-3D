@@ -9,6 +9,8 @@ Owner: same proportions as the reference, and "gold mai satinat, nu cupru si nu 
 - Gold: base `GOLD = (0.95, 0.71, 0.15)` (warm lights kept: neutral light greyed the mahogany), satin roughness 0.24, frets (0.48, 0.36, 0.08), `TURRET_TINT` back to [1, 1, 1], `TURRET_GAIN` 2.4. Measured in the game: rim (199,169,75), turret (212,171,73), was copper / cream (225,202,155).
 - Rebuild: copy `out/mahon3/*_albedo.png *_cu.png` into a work folder, then the same commands as below with that folder (bake ~3.5 min at 128 samples).
 - Not checked: the ball landing in the bigger pockets on M1 (the NaN issue above hides it).
+- Later the same day (owner: "fa o fix asa ca structura si componenta", "pare foarte adanca"): the outside is no longer the live mesh but a lathe (`PROF` in `out/blender/mahon3.py`) after `4_profil` and `6_sectiune`: one thick gold lip (flat top, rolled outer edge), a thin band under it, convex wood side, plinth at 0.885 R, one shallow bowl from the number ring to the lip (lip top 0.135, ball top 0.107; clearance 0.0145 vs ball radius 0.0128). The body goes below 0 (-0.06) to keep the reference height 0.37 R: the game places the wheel by its node, not its bounds (bottom stays at y -0.0019, scale 195.084). Metal comes from the face attribute `metal`; the wood is procedural (no seams), no clear coat on the bowl (it mirrored the lip as a grey veil, `out/blender/probe_haze.py`). Turret base 0.16 R (top 0.3855), `TURRET_GAIN` 1.4. Measured in the game: bowl (102,16,10), reference (93,20,5); turret (142,89,22), reference (140,66,27).
+- Result pop-up: `backdrop-filter: blur(18px) brightness(.6)` on `.HowToPlayMesages .con-message` (theme), seen working at second 40.
 
 ## Note for the IT team (2026-12-10): the ball flickers with M1
 

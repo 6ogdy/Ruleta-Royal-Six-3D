@@ -12,7 +12,7 @@ import { prune } from '@gltf-transform/functions';
 
 const [,, inPath, dir, outPath, expArg] = process.argv;
 const EXPOSURE = Number(expArg ?? 0.6);
-const TURRET_GAIN = 2.4;                          // 3.4 with the gold bake burned the turret to cream (225, 202, 155)
+const TURRET_GAIN = 1.4;                          // 2.4 read (212,170,75) in the game, reference 5_turela body (140,66,27)
 const TURRET_TINT = [1, 1, 1];                   // gold now comes from the bake itself (was [0.8, 1, 1] to take the red out of copper)
 const RING = 0.73;                                // inside ends at 0.73 of the rim, as on the reference (same rule as out/blender/mahon3.py)
 const CLEARCOAT = 1.0;                            // live lacquer on the inside (the game's lights make the highlights)

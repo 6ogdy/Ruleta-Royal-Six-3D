@@ -9,6 +9,8 @@
 .theme-negru .CrashStatus .CrashStatus__rows{background:#1a140e80!important}
 /* was linear-gradient(120deg,#47091fdb,#1b0513eb) border #511025 */
 .theme-negru .HowToPlayMesages .con-message{background:linear-gradient(120deg,#1c160edb,#0a0806eb)!important;border-color:#5a4520!important}
+/* result pop-up: blur what is behind (wheel, panels, players table) so it does not cross the pop-up's content (owner 2026-12-10) */
+.theme-negru .HowToPlayMesages .con-message{-webkit-backdrop-filter:blur(18px) brightness(.6);backdrop-filter:blur(18px) brightness(.6)}
 /* was #5018394d and #581f42 -> #410c2a */
 .theme-negru .con-Timer .con-progressBar .progressBar{background:#3a2c124d!important}
 .theme-negru .con-Timer .con-progressBar .progressBar .fill{background:linear-gradient(to bottom,#f5c86a,#a57618)!important}
