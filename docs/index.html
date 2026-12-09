@@ -22,15 +22,14 @@
 <iframe id="frame" allow="autoplay"></iframe>
 <div id="bar" role="toolbar" aria-label="Variante ruletă">
   <div class="row">
-  <button data-v="L1">1 Coroană</button>
-  <button data-v="L2">2 Octogon</button>
+  <button data-v="M1">Mahon</button>
   <button data-v="">Ruleta actuală</button>
   </div>
   <div class="row">
-  <button data-t="negru">Negru-auriu</button>
-  <button data-t="b1">Marmură neagră</button>
-  <button data-t="b2">Draperii negre</button>
-  <button data-t="b3">Ramă fină</button>
+  <button data-t="s1">Sala 1</button>
+  <button data-t="s2">Sala 2</button>
+  <button data-t="s3">Sala 3</button>
+  <button data-t="s4">Sala 4</button>
   <button data-t="">Fundal actual</button>
   </div>
 </div>
@@ -39,17 +38,18 @@
   const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     frame.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
   addEventListener('resize', fit); fit();
-  const st = { v: 'L1', t: 'negru' };
+  const st = { v: 'M1', t: 's1' };
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has('v')) st.v = q.get('v'); if (q.has('t')) st.t = q.get('t');
+  const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
   function load() {
     bar.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.v));
     bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === st.t));
-    location.hash = `v=${st.v}&t=${st.t}`;
+    location.hash = `v=${st.v}&t=${st.t}${blur}`;
     // fresh iframe each time: the game reads the hash only at start, and a query string
     // would be taken by the game as its own client parameter
     const f = frame.cloneNode(); frame.replaceWith(f); frame = f; fit();
-    frame.src = `joc.html#v=${st.v}&t=${st.t}`;
+    frame.src = `joc.html#v=${st.v}&t=${st.t}${blur}`;
   }
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if ('v' in b.dataset) st.v = b.dataset.v; else st.t = b.dataset.t; load(); });

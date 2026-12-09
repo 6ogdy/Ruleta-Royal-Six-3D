@@ -6,7 +6,7 @@ Redesign demo for the Royal Six Roulette game screen: black and gold palette, ne
 
 The buttons at the bottom switch the wheel (1 crown, 2 octagon, current) and the background (black and gold, three black-dominant generated backgrounds with limited gold, current). The 3D wheel is on screen during a round; a round starts at second 0 of every minute.
 
-Direct links: `#v=L1` or `#v=L2` picks the wheel, `#t=negru` turns on the black and gold theme, `#t=b1` to `#t=b3` use the theme with one of the generated backgrounds.
+Direct links: `#v=M1` picks the mahogany wheel, `#t=s1` to `#t=s4` pick one of the casino hall backgrounds, `#b=<px>` sets the background blur (default 6, `#b=0` sharp). The crown and octagon wheels and the black and gold backgrounds are archived in the private repo (`versiuni/2026-12-09-coroana-octogon`).
 
 ## Folders
 
