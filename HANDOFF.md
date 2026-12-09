@@ -1,5 +1,10 @@
 # Handoff for the next session
 
+## Note for the IT team (2026-12-10): the ball flickers with M1
+
+With `#v=M1` the ball blinks during the spin. Measured in the running game (three.js scene caught through the `__THREE_DEVTOOLS__` hook, `out/ball_probe.mjs`, then `out/nan_count.py`): the ball's world position is `NaN` in about 75% of frames (406 of 541) with M1, 0 of 541 with the live wheel (`#t=s1`, `docs/img/roulette.glb`), same round. Three.js does not draw a mesh at `NaN`, hence the blinking.
+It does not depend on any one part: M1 with the live outside, turret or inside put back, or with plain materials and no extensions, all gave 76-77% `NaN`. What every tested file had in common is that it was written by `gltf-transform` from M1. Not investigated further (the owner leaves the code to IT). Film a round frame by frame: `node out/film_fast.mjs <dir> 8 16 <url>`.
+
 ## Update 2026-12-09 (late night): minimal left panels, variant C
 
 The owner found the gold frames of the left panels "too much". Three CSS variants were shown (A thin copper line per block, B no frames, C one shared panel); the owner picked **C**. It is now the theme's look whenever `#t=s1..s4` is on (block at the end of `docs/theme/negru-auriu.css`, `:root.theme-negru` rules):
