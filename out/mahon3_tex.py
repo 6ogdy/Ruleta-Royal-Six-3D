@@ -13,7 +13,7 @@ def grad(t, stops):
     return np.stack([np.interp(t, xs, [s[1][c] for s in stops]) for c in range(3)], -1)
 
 # mahogany albedo (sRGB): dark figure to light figure, red-brown, almost no blue
-WOOD = [(0, (28, 9, 3)), (0.5, (64, 22, 8)), (0.85, (100, 42, 17)), (1, (124, 60, 27))]       # cone: orange-brown, reference (71,15,2) in game light
+WOOD = [(0, (28, 15, 10)), (0.45, (72, 42, 32)), (0.8, (126, 80, 60)), (1, (165, 115, 95))]   # cone: brighter and browner than the track's albedo, because the cone is baked without the lacquer's reflections; in the game both should read the same wood       # cone: orange-brown, reference (71,15,2) in game light
 OUTWOOD = [(0, (16, 5, 2)), (0.45, (42, 14, 5)), (0.8, (78, 30, 11)), (1, (112, 50, 20))]   # rim and track: darker, strong figure (reference (45,17,8))
 def load(n): return np.asarray(Image.open(f'{src}/{n}').convert('RGB').resize((N, N), Image.LANCZOS)).astype(np.float32)
 def save(a, n): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{dst}/{n}')
@@ -50,7 +50,8 @@ print('inside ok')
 # ---------------- outside: all mahogany, copper lip and two thin copper lines ----------------
 a = load('2.png')
 rn = np.hypot(xx - N / 2, yy - N / 2) / (N / 2)
-g = grain(a, k=0.9)
+g = grain(a, k=0.7)
+lo_, hi_ = np.percentile(g, [10, 90]); g = np.clip(g, lo_, hi_)       # cut the source's scratches (bright) and seam lines (dark): the reference track is clean lacquer
 lum = a.mean(-1); greyish = np.abs(a[..., 0] - a[..., 2]) < 14
 g = np.where(greyish, 0.5 + (lum - lum[greyish].mean()) / 120, g)      # the grey track keeps its own grain
 side = rn > 0.785                                                     # side wall: the source has no wood here, borrow the track's grain
@@ -62,7 +63,7 @@ diam = (rn < 0.40) | (rn > 1.0)                                         # UVs of
 o[diam] = (46, 12, 5)
 cu = np.zeros((N, N), np.float32)
 # the outer copper band goes over the top of the side wall, as on the reference; no line at 0.430-0.446 (it ran past the diamond tips)
-for r0, r1 in [(0.695, 0.84), (0.615, 0.633)]:
+for r0, r1 in [(0.70, 0.84), (0.615, 0.633)]:       # outer lip: 0.70-0.735 is the part seen from above (from 0.735 or 0.765 it vanished); polished in out/blender/mahon3.py
     cu = np.maximum(cu, ring(rn, r0, r1, 0.002))
 save(o, 'outside_albedo.png'); save(np.repeat(cu[..., None] * 255, 3, -1), 'outside_cu.png')
 print('outside ok')

@@ -136,7 +136,7 @@ bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))   # flat steps stay
 def img(name, colour=True):
     im = bpy.data.images.load(os.path.join(tex, name)); im.colorspace_settings.name = "sRGB" if colour else "Non-Color"; return im
 
-def material(name, albedo, cu, cu_rough=0.26):
+def material(name, albedo, cu, cu_rough=0.26, metal=True, cu_colour=(0.90, 0.42, 0.24, 1)):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; n = nt.nodes; L = nt.links
     b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
@@ -144,9 +144,9 @@ def material(name, albedo, cu, cu_rough=0.26):
     tc = n.new("ShaderNodeTexImage"); tc.image = img(cu, False)
     mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"
     L.new(tc.outputs["Color"], mix.inputs["Factor"]); L.new(ta.outputs["Color"], mix.inputs[6])
-    mix.inputs[7].default_value = (0.90, 0.42, 0.24, 1)                       # polished copper (linear)
+    mix.inputs[7].default_value = cu_colour                                  # copper (linear)
     L.new(mix.outputs[2], b.inputs["Base Color"])
-    L.new(tc.outputs["Color"], b.inputs["Metallic"])
+    if metal: L.new(tc.outputs["Color"], b.inputs["Metallic"])   # the spinning inside gets no metal: its copper must show without reflections
     rough = n.new("ShaderNodeMapRange"); rough.inputs[3].default_value = 0.32; rough.inputs[4].default_value = cu_rough   # copper a little satin: it glows warm instead of mirroring a dark room
     L.new(tc.outputs["Color"], rough.inputs[0]); L.new(rough.outputs[0], b.inputs["Roughness"])
     coat = n.new("ShaderNodeMapRange"); coat.inputs[3].default_value = 0.6; coat.inputs[4].default_value = 0.0
@@ -158,8 +158,8 @@ def material(name, albedo, cu, cu_rough=0.26):
 def set_mat(o, m):
     o.data.materials.clear(); o.data.materials.append(m)
 
-set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45))   # frets satin: polished they mirror the red pockets
-set_mat(outside, material("Mahogany_outside", "outside_albedo.png", "outside_cu.png"))
+set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=(0.42, 0.18, 0.08, 1)))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
+set_mat(outside, material("Mahogany_outside", "outside_albedo.png", "outside_cu.png", 0.10))   # rim copper sharper: small bright glints as on the reference
 cm = bpy.data.materials.new("Copper"); cm.use_nodes = True
 cb = next(x for x in cm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
 cb.inputs["Base Color"].default_value = (1.0, 0.64, 0.42, 1); cb.inputs["Metallic"].default_value = 1; cb.inputs["Roughness"].default_value = 0.08
@@ -191,10 +191,13 @@ def light(name, kind, loc, energy, size, colour=(1, 0.82, 0.62)):
 light("Key", "AREA", (0, 0, 2.2), 90, 0.25)   # small: crisp spots on the lacquer, not a milky sheen
 for i in range(24):                                           # ceiling spots: the dotted highlights all round the rim
     a = 2 * math.pi * i / 24 + 0.13
-    light(f"Spot{i}", "POINT", (1.05 * math.cos(a), 1.05 * math.sin(a), 1.25), 10, 0.02)
+    light(f"Spot{i}", "POINT", (1.05 * math.cos(a), 1.05 * math.sin(a), 1.25), 7, 0.02)
+for i in range(36):                                           # far room lamps: the far rim mirrors the dark walls without them (read (64,28,16))
+    a = 2 * math.pi * i / 36 + 0.05
+    light(f"Lamp{i}", "POINT", (3.0 * math.cos(a), 3.0 * math.sin(a), 0.25), 30, 0.02)   # low: from the game camera the far lip reflects almost level (r = (0, .99, -.13))
 for i in range(24):                                           # a wider, lower ring: highlights on the outer copper band
     a = 2 * math.pi * i / 24
-    light(f"Low{i}", "POINT", (1.7 * math.cos(a), 1.7 * math.sin(a), 0.75), 14, 0.02)
+    light(f"Low{i}", "POINT", (1.7 * math.cos(a), 1.7 * math.sin(a), 0.75), 5, 0.02)   # was 14: burned the lip white near the camera (out/hot_map.py)
 
 # room glow for the metal: a warm band of light around the wheel and four tall soft strips,
 # seen only in reflections (camera rays skip them), as the lit casino walls in the reference
@@ -261,11 +264,19 @@ if mode == "bake":
         for m in o.data.materials:
             t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im; m.node_tree.nodes.active = t
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+        # the inside spins: baked reflections would turn with it (spots and arcs circling the cone).
+        # Bake it without glossy light; the game draws its shine live (clearcoat in out/mahon3.mjs).
+        scn.render.bake.use_pass_glossy = o is not inside
         bpy.ops.object.bake(type="COMBINED", margin=8, use_clear=True)
         part = o.name.split('_')[1]
         im.filepath_raw = os.path.join(out, f"bake_{part}.exr"); im.file_format = "OPEN_EXR"; im.save()
         px = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
-        v = np.clip(px[:, :3] / SMAX, 0, 1); v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)   # linear -> sRGB
+        # soft shoulder on the brightest channel, same scale for all three: highlights roll off and keep their
+        # copper hue (per channel they went cream-white, the lip near the camera read (203,197,185))
+        L = px[:, :3]; KNEE = 0.7 if o is outside else 0.35; m = L.max(1, keepdims=True)   # rim: higher knee, it read dull (86,39,22) vs reference (175,119,93)
+        mc = np.where(m > KNEE, KNEE + (m - KNEE) / (1 + (m - KNEE) / KNEE), m)
+        L = L * (mc / np.maximum(m, 1e-6))
+        v = np.clip(L / SMAX, 0, 1); v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)   # linear -> sRGB
         pn = bpy.data.images.new(f"png_{part}", size, size); pn.colorspace_settings.name = "sRGB"
         pn.pixels.foreach_set(np.concatenate([v, np.ones((len(v), 1), np.float32)], 1).ravel())
         pn.filepath_raw = os.path.join(out, f"bake_{part}.png"); pn.file_format = "PNG"; pn.save()

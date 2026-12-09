@@ -7,13 +7,14 @@
 //   exposure scales the emissive (the game applies ACES tone mapping and divides exposure by 0.6).
 import { readFileSync } from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, KHRMaterialsEmissiveStrength, KHRMaterialsSpecular } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength, KHRMaterialsSpecular } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 
 const [,, inPath, dir, outPath, expArg] = process.argv;
 const EXPOSURE = Number(expArg ?? 0.6);
 const TURRET_GAIN = 3.4;                          // the metal reads darker in the game than in the reference
 const TURRET_TINT = [0.8, 1, 1];                 // less red: reference turret (129,69,40), ours was (129,51,29)
+const CLEARCOAT = 1.0;                            // live lacquer on the inside (the game's lights make the highlights)
 const SMAX = 4.0;                                   // the bake PNGs hold radiance / SMAX (out/blender/mahon3.py)
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(inPath);
@@ -21,6 +22,7 @@ const root = doc.getRoot();
 const node = (n) => root.listNodes().find((x) => x.getName() === n);
 const es = doc.createExtension(KHRMaterialsEmissiveStrength);
 const sp = doc.createExtension(KHRMaterialsSpecular);
+const cc = doc.createExtension(KHRMaterialsClearcoat);
 
 function baked(name, file, gain = 1, tint = [1, 1, 1]) {
   const t = doc.createTexture(name).setImage(readFileSync(`${dir}/${file}`)).setMimeType('image/png');
@@ -29,8 +31,10 @@ function baked(name, file, gain = 1, tint = [1, 1, 1]) {
     .setExtension('KHR_materials_emissive_strength', es.createEmissiveStrength().setEmissiveStrength(SMAX * EXPOSURE * gain))
     .setExtension('KHR_materials_specular', sp.createSpecular().setSpecularFactor(0));
 }
-for (const [n, f] of [['geo1_inside_0', 'bake_inside.png']])
-  for (const p of node(n).getMesh().listPrimitives()) p.setMaterial(baked(n.split('_')[1], f));
+// the inside spins, so its bake has no reflections: a live clear coat gives the shine, fixed to the camera
+const insideMat = baked('inside', 'bake_inside.png')
+  .setExtension('KHR_materials_clearcoat', cc.createClearcoat().setClearcoatFactor(CLEARCOAT).setClearcoatRoughnessFactor(0.08));
+for (const p of node('geo1_inside_0').getMesh().listPrimitives()) p.setMaterial(insideMat);
 
 // turret and outside: geometry from the Blender export (file units, Y up): the new copper turret, and the
 // outside with its 8 deflector diamonds made identical and radial
