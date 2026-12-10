@@ -26,6 +26,8 @@
   <button data-v="M2">v2</button>
   <button data-v="M4">v2, geometria originală</button>
   <button data-v="">Ruleta actuală</button>
+  <span class="sep"></span>
+  <button id="roata" aria-pressed="false">Doar roata</button>
   </div>
 </div>
 <script>
@@ -37,16 +39,21 @@
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has('v')) st.v = q.get('v');   // #t= from older links is ignored: always Sala 4
   const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
+  let roata = q.get('r') === '1';   // "Doar roata": hide the game's UI, keep the wheel (toggled live, no reload)
+  const tag = () => `v=${st.v}&t=${st.t}${blur}${roata ? '&r=1' : ''}`;
   function load() {
     bar.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.v));
     bar.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === st.t));
-    location.hash = `v=${st.v}&t=${st.t}${blur}`;
+    document.getElementById('roata').setAttribute('aria-pressed', roata);
+    location.hash = tag();
     // fresh iframe each time: the game reads the hash only at start, and a query string
     // would be taken by the game as its own client parameter
     const f = frame.cloneNode(); frame.replaceWith(f); frame = f; fit();
-    frame.src = `joc.html#v=${st.v}&t=${st.t}${blur}`;
+    frame.src = `joc.html#${tag()}`;
   }
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'roata') { roata = !roata; b.setAttribute('aria-pressed', roata); location.hash = tag();
+      frame.contentDocument.documentElement.classList.toggle('doar-roata', roata); return; }
     if ('v' in b.dataset) st.v = b.dataset.v; else st.t = b.dataset.t; load(); });
   let h; const wake = () => { bar.classList.remove('hide'); clearTimeout(h); h = setTimeout(() => bar.classList.add('hide'), 3000); };
   addEventListener('mousemove', wake); wake(); load();
