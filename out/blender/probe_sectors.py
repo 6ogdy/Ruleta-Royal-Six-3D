@@ -35,3 +35,10 @@ for rr in (0.46, 0.58):
         c, z = colour_at(rr * R_out, 2 * math.pi * k / 3600)
         if c != prev: seq.append((k / 10, c)); prev = c
     print("r %.2f R: colour changes (deg, colour):" % rr, [(round(a, 1), c) for a, c in seq[:24]])
+# radial sweep through the middle of a red sector: where the number tile starts (owner: gap between pockets and numbers)
+t = math.radians(9.7)
+prev = None
+for k in range(300):
+    rr = 0.36 + k * 0.001
+    c, z = colour_at(rr * R_out, t)
+    if c != prev: print("radial r %.3f R: %s z %.5f" % (rr, c, z if z is not None else -1)); prev = c
