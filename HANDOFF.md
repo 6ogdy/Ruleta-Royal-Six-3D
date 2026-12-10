@@ -1,5 +1,16 @@
 # Handoff for the next session
 
+## State at the end of 2026-12-10: v2 accepted, delivered to the client
+
+- **The client accepted v2** (M2.glb: v1's shape, copper colours) on **Sala 4**. The owner's next step is the UI.
+- Delivery archive `Royal-Six-Ruleta-v2.zip` (20 MB): the wheel GLB (byte-identical to the live `docs/img/variante/M2.glb`),
+  its four baked textures, Sala 4 as used in the game, pre-blurred and the sharp 2688x1520 original, `integrare/` (the three
+  code changes the wheel needs: GLB, camera `[0, 2.65, 2.0]`, ball orbit 0.8436 / 0.1824, plus the background CSS),
+  previews and a README in Romanian. Kept in the private archive repo, `livrari/2026-12-10-v2/`, and locally in
+  `out/livrare/`. Not included: the UI, the Blender `.blend` (it holds local paths; clean it before sending if asked).
+- Live demo: https://6ogdy.github.io/Ruleta-Royal-Six-3D/ opens v1 on Sala 4; v2 from the bottom bar.
+- Open: the UI; a check on a real GPU screen (everything was seen in headless Chrome, WebGL on the CPU).
+
 ## Update 2026-12-10 (evening): v1 confirmed, v2 copper, the ball fixed, Sala 4 only
 
 - **v1 confirmed** by the client: git tag `v1-confirmed` (commit d5958c5); it stays `docs/img/variante/M1.glb`. Its bake
