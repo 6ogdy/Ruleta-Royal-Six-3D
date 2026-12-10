@@ -1,5 +1,25 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (late night): M4 = M4f, bowl in the cone's wood, pockets coloured to the numbers
+
+Owner, on M4: "acolo unde e rosu [bowl] sa fie aceeasi textura de lemn ca acolo unde e verde [cone]", then "negrul din
+buzunare". Geometry still byte-identical (reskin_live check passed). Demo bar: v1 and v2 buttons hidden, M4 by default
+(`#v=M1` / `#v=M2` links still work); "Ascunde planșa" hides only the idle pop-up (`.HowToPlayMesages`).
+- Bowl: `WOOD_TEX=cone` in `out/blender/mahon3.py`: the live outside's UVs are polar around (0.5, 0.5); each bowl point
+  reads the cone's veneer disc in `inside_albedo.png` (`out/cone_disc.py`: centre (0.4447, 0.5543), radius 0.2036) at
+  the same angle, bowl band 0.335-0.56 spread over 0.25-0.97 of the disc radius. `WOOD_TINT` (default 0.41,0.18,0.12)
+  darkens it: untinted, the bowl read (109,54,34) against the cone's (73,25,13); tinted, bowl (63,21,13), cone (72,25,12).
+- Pockets: `POCKET_FILL=1` in `out/mahon3_tex.py`: the lacquer band 1292-1500 (4096-px units) between the pocket tiles
+  and the number ring lies on the pockets' back half in the game (red pockets read half black). It now takes the tile's
+  colour at the same angle; the copper line at 1276-1292 is gone, the frets run to 1500. A thin dark line still crosses
+  each red pocket in the game (probably the baked crease between floor and wall; not checked).
+- Rebuild (Windows, Blender 4.2): `POCKET_FILL=1 py out/mahon3_tex.py out/tex_orig out/mahon3_pf`;
+  `SHAPE=live METAL=copper WOOD_TEX=cone PARTS=outside blender ... -- <roulette.glb> <out/mahon3> <out/m4w_e> bake 128`;
+  `SHAPE=live METAL=copper PARTS=inside blender ... -- <roulette.glb> <out/mahon3_pf> <out/m4w_f> bake 128`; turret image
+  copied from the earlier M4 (image 4); then `python out/reskin_live.py docs/img/roulette.glb out/mahon3_pf
+  docs/img/variante/M4.glb bake=out/m4w_f` (with bake_outside.png from m4w_e in m4w_f).
+- Not checked: a filmed round for NaN frames (meshes byte-identical). Delivery archive for IT still holds the older M4.
+
 ## Update 2026-12-10 (night): M4 with calm bowl wood, closer to v2
 
 Owner: "cat mai aproape de [v2], dar sa nu stricam pozitia, dimensiunea, geometria, camera"; the 8 pins stay. Only the

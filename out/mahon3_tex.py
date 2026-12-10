@@ -38,11 +38,19 @@ sx = np.clip((1832.5 + across * 1.6 + off) * s, 0, N - 1).astype(int); sy = np.c
 sun = wood[sy, sx] * np.where(k % 2 == 0, 1.12, 0.82)[..., None]                 # alternate light and dark wedges, as on the reference
 sun = sun * (1 - 0.35 * (np.clip(np.abs(phi) * rr - (np.radians(W) / 2 * rr - 3), 0, 3) / 3))[..., None]
 cone = rr < R; o[cone] = sun[cone]
+# POCKET_FILL=1 (M4, owner 2026-12-10 "negrul din buzunare"): the lacquer band 1292-1500 between the pocket tiles and
+# the number ring lies on the pockets' back half in the game, so red pockets read half black. It takes the colour of
+# the pocket tile at the same angle (sampled at 1150), the copper line at 1276-1292 goes, the frets run to 1500.
+FILL = os.environ.get("POCKET_FILL") == "1"
+P1 = 1500 if FILL else 1292
+if FILL:
+    t = np.radians(th); px = np.clip((CX + 1150 * s * np.cos(t)), 0, N - 1).astype(int); py = np.clip((CY + 1150 * s * np.sin(t)), 0, N - 1).astype(int)
+    band = (rr >= 1280) & (rr < 1500); o[band] = o[py, px][band]
 cu = np.zeros((N, N), np.float32)
-for r0, r1 in [(958, 990), (1012, 1028), (1276, 1292), (1500, 1514), (1738, 1760)]:
+for r0, r1 in [(958, 990), (1012, 1028)] + ([] if FILL else [(1276, 1292)]) + [(1500, 1514), (1738, 1760)]:
     cu = np.maximum(cu, ring(rr, r0, r1, 3))
 step = 360 / 37; d = ((th - 3.0 + step / 2) % step) - step / 2         # tile edges at 3.0 + k*step degrees
-cu = np.maximum(cu, np.clip(1.5 - np.abs(np.radians(d)) * rr / 7, 0, 1) * ring(rr, 1012, 1292, 3))
+cu = np.maximum(cu, np.clip(1.5 - np.abs(np.radians(d)) * rr / 7, 0, 1) * ring(rr, 1012, P1, 3))
 cu[rr > 1790] = 1                                                      # UV islands of the pocket frets (out/blender/probe5.py): polished copper
 save(o, 'inside_albedo.png'); save(np.repeat(cu[..., None] * 255, 3, -1), 'inside_cu.png')
 print('inside ok')

@@ -369,7 +369,36 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; n = nt.nodes; L = nt.links
     b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
-    if albedo == "proc":   # seamless mahogany: the live outside texture has seams that showed as 4 radial lines in the new bowl
+    if albedo == "proc" and os.environ.get("WOOD_TEX") == "cone":
+        # WOOD_TEX=cone (M4, owner 2026-12-10: the bowl in the same wood as the cone): the live outside's UVs are polar
+        # around (0.5, 0.5) (ru = 2 x distance; bowl 0.335-0.56); each point reads inside_albedo.png on the cone's veneer
+        # disc (out/cone_disc.py: centre (0.4447, 0.5543), radius 0.2036) at the same angle, the bowl band spread over
+        # 0.25-0.97 of the disc radius (the centre, where every streak meets, is left out).
+        CX, CY, RC = 0.4447, 0.5543, 0.2036
+        tco = n.new("ShaderNodeTexCoord"); sep = n.new("ShaderNodeSeparateXYZ"); L.new(tco.outputs["UV"], sep.inputs[0])
+        def mth(op, a, b=None):
+            x = n.new("ShaderNodeMath"); x.operation = op
+            for k, v in enumerate((a, b)):
+                if v is None: continue
+                if isinstance(v, (int, float)): x.inputs[k].default_value = v
+                else: L.new(v, x.inputs[k])
+            return x.outputs[0]
+        dx = mth("SUBTRACT", sep.outputs["X"], 0.5); dy = mth("SUBTRACT", sep.outputs["Y"], 0.5)
+        ln = mth("MAXIMUM", mth("SQRT", mth("ADD", mth("MULTIPLY", dx, dx), mth("MULTIPLY", dy, dy))), 1e-5)
+        mr = n.new("ShaderNodeMapRange"); mr.clamp = True; L.new(mth("MULTIPLY", ln, 2.0), mr.inputs[0])
+        mr.inputs[1].default_value, mr.inputs[2].default_value = 0.335, 0.56
+        mr.inputs[3].default_value, mr.inputs[4].default_value = 0.25, 0.97
+        k = mth("DIVIDE", mth("MULTIPLY", mr.outputs[0], RC), ln)
+        cmb = n.new("ShaderNodeCombineXYZ")
+        L.new(mth("ADD", mth("MULTIPLY", dx, k), CX), cmb.inputs["X"]); L.new(mth("ADD", mth("MULTIPLY", dy, k), CY), cmb.inputs["Y"])
+        ta = n.new("ShaderNodeTexImage"); ta.image = img("inside_albedo.png"); ta.interpolation = "Cubic"
+        L.new(cmb.outputs[0], ta.inputs["Vector"])
+        # WOOD_TINT="r,g,b" (linear multiply): the outside is lit brighter than the cone; in the game the untinted bowl
+        # read (109,54,34) against the cone's (73,25,13), so the default darkens and reddens it by about (ratio)^2.2
+        tint = n.new("ShaderNodeMixRGB"); tint.blend_type = "MULTIPLY"; tint.inputs["Fac"].default_value = 1.0
+        tint.inputs["Color2"].default_value = tuple(float(x) for x in os.environ.get("WOOD_TINT", "0.41,0.18,0.12").split(",")) + (1,)
+        L.new(ta.outputs["Color"], tint.inputs["Color1"]); ta = tint
+    elif albedo == "proc":   # seamless mahogany: the live outside texture has seams that showed as 4 radial lines in the new bowl
         tco = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 2.0, 30.0)
         wv = n.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = float(os.environ.get("WOOD_SCALE", "9"))    # WOOD_SCALE: ring density (M4's wide live bowl read as dense stripes at 9); fine figure: scale 3 / distortion 9 read as wavy zebra in the game
         # WOOD_DIST: the waviness. 4 = M1/M2; with DIMS=orig the bowl shows wider from the game's top camera and the
