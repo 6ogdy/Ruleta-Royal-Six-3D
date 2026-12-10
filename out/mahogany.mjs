@@ -5,12 +5,15 @@
 // tiered copper turret (lathe) in place of the plain knob, inside the old turret's bounds.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, VertexLayout } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsClearcoat } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 
 const [,, inPath, texDir, outPath] = process.argv;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// SEPARATE vertex layout: the game builds its Rapier trimesh colliders from geometry.attributes.position.array, which
+// for an interleaved attribute (gltf-transform's default) is the whole buffer, normals and UVs included. The colliders
+// came out as garbage and the ball's position went NaN (75-100% of frames, invisible ball), 2026-12-10.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 const doc = await io.read(inPath);
 const root = doc.getRoot();
 const mat = (n) => root.listMaterials().find((m) => m.getName() === n);

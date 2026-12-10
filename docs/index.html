@@ -22,15 +22,9 @@
 <iframe id="frame" allow="autoplay"></iframe>
 <div id="bar" role="toolbar" aria-label="Variante ruletă">
   <div class="row">
-  <button data-v="M1">Mahon</button>
+  <button data-v="M1">v1 (confirmat)</button>
+  <button data-v="M2">v2</button>
   <button data-v="">Ruleta actuală</button>
-  </div>
-  <div class="row">
-  <button data-t="s1">Sala 1</button>
-  <button data-t="s2">Sala 2</button>
-  <button data-t="s3">Sala 3</button>
-  <button data-t="s4">Sala 4</button>
-  <button data-t="">Fundal actual</button>
   </div>
 </div>
 <script>
@@ -38,9 +32,9 @@
   const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     frame.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
   addEventListener('resize', fit); fit();
-  const st = { v: 'M1', t: 's1' };
+  const st = { v: 'M1', t: 's4' };   // background: Sala 4 only, the client's choice (2026-12-10); the other halls are no longer offered
   const q = new URLSearchParams(location.hash.slice(1));
-  if (q.has('v')) st.v = q.get('v'); if (q.has('t')) st.t = q.get('t');
+  if (q.has('v')) st.v = q.get('v');   // #t= from older links is ignored: always Sala 4
   const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
   function load() {
     bar.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.v));

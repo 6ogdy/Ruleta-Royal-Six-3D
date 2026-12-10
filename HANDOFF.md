@@ -1,5 +1,29 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (evening): v1 confirmed, v2 copper, the ball fixed, Sala 4 only
+
+- **v1 confirmed** by the client: git tag `v1-confirmed` (commit d5958c5); it stays `docs/img/variante/M1.glb`. Its bake
+  inputs and outputs are kept locally in `out/v1_confirmed/` (gitignored). Rebuilt once more for the ball fix below (same
+  textures and geometry, only the file layout differs).
+- **v2** = the same shape with the reference sheet's colours: `METAL=copper` in `out/blender/mahon3.py` (default `gold` = v1),
+  baked to `out/v2`, built to `docs/img/variante/M2.glb`. Lip measured in the game (162,95,52), reference (157,83,49).
+- Selector (`docs/index.html`): "v1 (confirmat)" (M1), "v2" (M2), "Ruleta actuală". Background is **Sala 4 only** (client's
+  choice): the hall buttons are gone and `#t=` from older links is ignored.
+- **The ball (the NaN note below is solved).** Two causes, both measured with `out/ball_probe.mjs` + `out/nan_count.py`:
+  1. gltf-transform writes vertex attributes *interleaved* by default. The game builds its Rapier trimesh colliders from
+     `geometry.attributes.position.array`, which for an interleaved attribute is the whole buffer (normals and UVs read as
+     positions): garbage colliders, the ball's position NaN in 75-100% of frames. Proof: the live wheel through gltf-transform
+     with `prune()` (which drops the unused TEXCOORD_1/2 and so changes the garbage) gave 100% NaN; written with
+     `VertexLayout.SEPARATE`, 0%. All three writers (`out/mahon3.mjs`, `out/mahogany.mjs`, `out/crown3d.mjs`) now set
+     SEPARATE. Check a file: no bufferView may hold more than one vertex accessor.
+  2. The game's waiting orbit is `insideMesh radius x 1.29`; the M inside is 1.1182x wider, so the ball circled at 0.944
+     instead of 0.8436, never reached the replay's start point (tolerance 0.02) and never dropped. The bundle now reads
+     `window.__RR_SCENE.orbitR/orbitY` (same hook as the camera); `docs/joc.html` sets the live wheel's values (0.8436,
+     0.1824) for M1 and M2.
+  After both: 0% NaN on M1 and M2, the ball drops at second 13-14 and rests at 0.49-0.50 like the live wheel; a filmed
+  round landed in 28 (black pocket), the result list showed 28.
+- Probing tip: the probe and film scripts reuse a Chrome profile; delete it after changing the bundle or it runs the cached one.
+
 ## Update 2026-12-10 (afternoon): M1 in satin gold again, reference shape, new pockets
 
 Owner: "sa nu fie cupru, sa fie gold satinat, dar forma in sine si alte culori sa fie ca in referinta". The copper of the
@@ -43,7 +67,7 @@ Owner: same proportions as the reference, and "gold mai satinat, nu cupru si nu 
 - Later the same day (owner: "fa o fix asa ca structura si componenta", "pare foarte adanca"): the outside is no longer the live mesh but a lathe (`PROF` in `out/blender/mahon3.py`) after `4_profil` and `6_sectiune`: one thick gold lip (flat top, rolled outer edge), a thin band under it, convex wood side, plinth at 0.885 R, one shallow bowl from the number ring to the lip (lip top 0.135, ball top 0.107; clearance 0.0145 vs ball radius 0.0128). The body goes below 0 (-0.06) to keep the reference height 0.37 R: the game places the wheel by its node, not its bounds (bottom stays at y -0.0019, scale 195.084). Metal comes from the face attribute `metal`; the wood is procedural (no seams), no clear coat on the bowl (it mirrored the lip as a grey veil, `out/blender/probe_haze.py`). Turret base 0.16 R (top 0.3855), `TURRET_GAIN` 1.4. Measured in the game: bowl (102,16,10), reference (93,20,5); turret (142,89,22), reference (140,66,27).
 - Result pop-up: `backdrop-filter: blur(18px) brightness(.6)` on `.HowToPlayMesages .con-message` (theme), seen working at second 40.
 
-## Note for the IT team (2026-12-10): the ball flickers with M1
+## Note for the IT team (2026-12-10): the ball flickers with M1 (SOLVED the same evening, see the update at the top)
 
 With `#v=M1` the ball blinks during the spin. Measured in the running game (three.js scene caught through the `__THREE_DEVTOOLS__` hook, `out/ball_probe.mjs`, then `out/nan_count.py`): the ball's world position is `NaN` in about 75% of frames (406 of 541) with M1, 0 of 541 with the live wheel (`#t=s1`, `docs/img/roulette.glb`), same round. Three.js does not draw a mesh at `NaN`, hence the blinking.
 It does not depend on any one part: M1 with the live outside, turret or inside put back, or with plain materials and no extensions, all gave 76-77% `NaN`. What every tested file had in common is that it was written by `gltf-transform` from M1. Not investigated further (the owner leaves the code to IT). Film a round frame by frame: `node out/film_fast.mjs <dir> 8 16 <url>`.

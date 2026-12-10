@@ -8,7 +8,7 @@
 // Gold is the wheel's own PolishedGold material, so the colours agree.
 // Units: the file is in metres * 0.01 (parent node scales x100); every "displayed" number below is file units * 100.
 import * as THREE from 'three';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, VertexLayout } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 
@@ -143,7 +143,10 @@ function pack(list) {
 const G = pack(gold), Rb = pack(ruby), Vv = pack(velvet);
 
 // ---- write ----
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// SEPARATE vertex layout: the game builds its Rapier trimesh colliders from geometry.attributes.position.array, which
+// for an interleaved attribute (gltf-transform's default) is the whole buffer, normals and UVs included. The colliders
+// came out as garbage and the ball's position went NaN (75-100% of frames, invisible ball), 2026-12-10.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 const doc = await io.read(inPath);
 const root = doc.getRoot();
 const mesh = root.listNodes().find((n) => n.getName() === 'geo1_turret_0').getMesh();

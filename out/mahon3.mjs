@@ -6,7 +6,7 @@
 //   base colour black and no specular, so the game's own lights do not wash it out.
 //   exposure scales the emissive (the game applies ACES tone mapping and divides exposure by 0.6).
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, VertexLayout } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength, KHRMaterialsSpecular } from '@gltf-transform/extensions';
 import { prune } from '@gltf-transform/functions';
 
@@ -17,7 +17,10 @@ const TURRET_TINT = [1, 1, 1];                   // gold now comes from the bake
 const RING = 0.73;                                // inside ends at 0.73 of the rim, as on the reference (same rule as out/blender/mahon3.py)
 const CLEARCOAT = 1.0;                            // live lacquer on the inside (the game's lights make the highlights)
 const SMAX = 4.0;                                   // the bake PNGs hold radiance / SMAX (out/blender/mahon3.py)
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// SEPARATE vertex layout: the game builds its Rapier trimesh colliders from geometry.attributes.position.array, which
+// for an interleaved attribute (gltf-transform's default) is the whole buffer, normals and UVs included. The colliders
+// came out as garbage and the ball's position went NaN (75-100% of frames, invisible ball), 2026-12-10.
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setVertexLayout(VertexLayout.SEPARATE);
 const doc = await io.read(inPath);
 const root = doc.getRoot();
 const node = (n) => root.listNodes().find((x) => x.getName() === n);

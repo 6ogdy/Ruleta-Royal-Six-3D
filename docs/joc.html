@@ -12,7 +12,10 @@
         var h = new URLSearchParams(location.hash.slice(1));
         if (h.get('v')) window.__RR_GLB = 'img/variante/' + h.get('v') + '.glb';
         // camera: M1 is seen lower, like the reference's three-quarter view; #sc={"cam":[x,y,z],"fov":n} overrides it (tuning)
-        if (h.get('v') === 'M1') window.__RR_SCENE = { cam: [0, 2.65, 2.0] };
+        // M1 = v1 confirmed, M2 = v2. orbitR/orbitY: the ball's waiting orbit, measured on the live wheel (r 0.8436, y 0.1824).
+        // The game derives it from the inside's size (radius x1.29), and the M inside is 1.1182x wider (number ring at 0.73 R):
+        // the ball then circled at 0.944, never reached the replay's start point and never dropped (2026-12-10).
+        if (h.get('v') === 'M1' || h.get('v') === 'M2') window.__RR_SCENE = { cam: [0, 2.65, 2.0], orbitR: 0.8436, orbitY: 0.1824 };
         if (h.get('sc')) window.__RR_SCENE = JSON.parse(h.get('sc'));
         var t = h.get('t') || '';
         if (/^s[1-4]$/.test(t)) document.documentElement.classList.add('theme-negru', 'theme-' + t);

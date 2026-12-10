@@ -308,6 +308,13 @@ def img(name, colour=True):
 # (1, 0.82, 0.62): linear (0.95, 0.58, 0.095), about sRGB (250, 200, 85). With (0.95, 0.83, 0.48) the rim read
 # beige-khaki in the game, (198, 179, 131): too much blue.
 GOLD = (0.95, 0.71, 0.15, 1)
+# METAL=gold (v1, confirmed by the client 2026-12-10, tag v1-confirmed) or copper (v2: the colours of the reference sheet,
+# rim and turret measured hue 19-22, mid (150,70,35), highlights (240,175,135)). Only colours change, never the shape.
+# Per palette: polished metal (lip, turret), diffuse metal of the spinning inside rings, diffuse metal of the pockets.
+METALS = {"gold": (GOLD, (0.48, 0.36, 0.08, 1), (0.62, 0.45, 0.10, 1)),
+          "copper": ((0.95, 0.42, 0.22, 1), (0.42, 0.15, 0.06, 1), (0.55, 0.20, 0.09, 1))}
+METAL_POLISH, METAL_IN, METAL_POCKET = METALS[os.environ.get("METAL", "gold")]
+GOLD = METAL_POLISH
 def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w=0.6):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; n = nt.nodes; L = nt.links
@@ -344,7 +351,7 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
 def set_mat(o, m):
     o.data.materials.clear(); o.data.materials.append(m)
 
-set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=(0.48, 0.36, 0.08, 1)))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
+set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=METAL_IN))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
 set_mat(outside, material("Mahogany_outside", "proc", "attr:metal", 0.10, coat_w=0.0))   # lip sharp enough for the dotted ceiling spots of the reference; light coat: at 0.6 the concave bowl mirrored the lip all round as a grey veil (out/blender/probe_haze.py)
 cm = bpy.data.materials.new("Gold"); cm.use_nodes = True
 cb = next(x for x in cm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
@@ -363,7 +370,7 @@ cr_.color_ramp.elements[0].color = srgb_((168, 10, 16)); cr_.color_ramp.elements
 e_ = cr_.color_ramp.elements.new(0.4); e_.color = srgb_((14, 11, 11))
 L.new(mr_.outputs[0], cr_.inputs[0])
 mx_ = n.new("ShaderNodeMix"); mx_.data_type = "RGBA"; L.new(am.outputs["Fac"], mx_.inputs["Factor"])
-L.new(cr_.outputs["Color"], mx_.inputs[6]); mx_.inputs[7].default_value = (0.62, 0.45, 0.10, 1); L.new(mx_.outputs[2], pb.inputs["Base Color"])
+L.new(cr_.outputs["Color"], mx_.inputs[6]); mx_.inputs[7].default_value = METAL_POCKET; L.new(mx_.outputs[2], pb.inputs["Base Color"])
 # no metal: the pockets spin, so they are baked without reflections and a metallic gold would bake black (first try:
 # p99 green 0.008). Diffuse satin gold, as the inside's own rings (Mahogany_inside cu_colour); the game's clear coat shines.
 rr_ = n.new("ShaderNodeMapRange"); rr_.inputs[3].default_value = 0.35; rr_.inputs[4].default_value = 0.24
