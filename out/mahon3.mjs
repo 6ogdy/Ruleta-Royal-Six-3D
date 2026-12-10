@@ -48,6 +48,47 @@ for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
 }
 console.log('inside scaled x' + F.toFixed(4));
 
+// inside shape after the reference: flatter cone, thin low frets. Same rule and numbers as inside_shape() in
+// out/blender/mahon3.py (the bake was made on that shape): keep both in step.
+const CONE_R = 0.445, CONE_FLAT = 0.35, FRET_W = 0.5, FRET_H = 0.6;
+{
+  const R_out = rOf('geo1_outside_0');
+  for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
+    const pa = p.getAttribute('POSITION'), a = pa.getArray().slice(), uv = p.getAttribute('TEXCOORD_0').getArray();
+    const n = a.length / 3, fret = new Uint8Array(n);
+    for (let i = 0; i < n; i++) fret[i] = Math.hypot(uv[2 * i] - 0.5, uv[2 * i + 1] - 0.5) > 0.437 && Math.hypot(a[3 * i], a[3 * i + 2]) / R_out < 0.70 ? 1 : 0;   // pocket band only: the number ring (0.74) has some out-of-disc UVs too
+    const rn = (i) => Math.hypot(a[3 * i], a[3 * i + 2]) / R_out;
+    let zr = Infinity;
+    for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R && rn(i) > 0.40) zr = Math.min(zr, a[3 * i + 1]);
+    for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R) a[3 * i + 1] = zr + (a[3 * i + 1] - zr) * CONE_FLAT;
+    const step = 2 * Math.PI / 37; let sx = 0, sy = 0, zf = Infinity;
+    for (let i = 0; i < n; i++) if (fret[i]) { const t = Math.atan2(a[3 * i + 2], a[3 * i]); sx += Math.cos(t / step * 2 * Math.PI); sy += Math.sin(t / step * 2 * Math.PI); zf = Math.min(zf, a[3 * i + 1]); }
+    const t0 = Math.atan2(sy, sx) / (2 * Math.PI) * step;
+    for (let i = 0; i < n; i++) if (fret[i]) {
+      const x = a[3 * i], z = a[3 * i + 2], r = Math.hypot(x, z); let t = Math.atan2(z, x);
+      const tc = t0 + Math.round((t - t0) / step) * step; t = tc + (t - tc) * FRET_W;
+      a[3 * i] = r * Math.cos(t); a[3 * i + 2] = r * Math.sin(t); a[3 * i + 1] = zf + (a[3 * i + 1] - zf) * FRET_H;
+    }
+    pa.setArray(a);
+    let top = -Infinity; for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R) top = Math.max(top, a[3 * i + 1]);
+    console.log('inside shape: cone edge', zr.toFixed(6), 'top now', top.toFixed(6), 'theta0', t0.toFixed(4));
+  }
+}
+
+// pockets: cut the live pocket band out of the inside (every triangle with all corners in 0.45-0.5735 R, frets included;
+// same rule as cut_band() in out/blender/mahon3.py); the rebuilt pockets from pockets.glb are added below.
+const BAND = [0.45, 0.5735];
+{
+  const R_out = rOf('geo1_outside_0');
+  for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
+    const a = p.getAttribute('POSITION').getArray(), idx = p.getIndices().getArray(), keep = [];
+    const inBand = (i) => { const r = Math.hypot(a[3 * i], a[3 * i + 2]) / R_out; return r >= BAND[0] && r <= BAND[1]; };
+    for (let t = 0; t < idx.length; t += 3) if (!(inBand(idx[t]) && inBand(idx[t + 1]) && inBand(idx[t + 2]))) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+    console.log('pocket band cut:', (idx.length - keep.length) / 3, 'triangles');
+    p.getIndices().setArray(new Uint32Array(keep));
+  }
+}
+
 // turret and outside: geometry from the Blender export (file units, Y up): the new copper turret, and the
 // outside with its 8 deflector diamonds made identical and radial
 const buf = root.listBuffers()[0];
@@ -66,6 +107,18 @@ const tp = await replace('geo1_turret_0', 'turret.glb', baked('turret', 'bake_tu
 const pos = tp.getAttribute('POSITION').getArray(); let ymax = -1e9, rmax = 0;
 for (let i = 0; i < pos.length; i += 3) { ymax = Math.max(ymax, pos[i + 1]); rmax = Math.max(rmax, Math.hypot(pos[i], pos[i + 2])); }
 console.log('turret top', (ymax * 100).toFixed(4), 'radius', (rmax * 100).toFixed(4), '(x100 units; old top 0.3369)');
+
+// the rebuilt pockets spin with the inside: a second primitive of its mesh, baked like it (no reflections in the bake,
+// live clear coat for the shine)
+{
+  const pp = (await io.read(`${dir}/pockets.glb`)).getRoot().listMeshes()[0].listPrimitives()[0];
+  const mat = baked('pockets', 'bake_pockets.png')
+    .setExtension('KHR_materials_clearcoat', cc.createClearcoat().setClearcoatFactor(CLEARCOAT).setClearcoatRoughnessFactor(0.08));
+  const prim = doc.createPrimitive().setIndices(acc(pp.getIndices())).setMaterial(mat);
+  for (const s of ['POSITION', 'NORMAL', 'TEXCOORD_0']) prim.setAttribute(s, acc(pp.getAttribute(s)));
+  node('geo1_inside_0').getMesh().addPrimitive(prim);
+  console.log('pockets added:', pp.getIndices().getCount() / 3, 'triangles');
+}
 
 await doc.transform(prune());
 await io.write(outPath, doc);

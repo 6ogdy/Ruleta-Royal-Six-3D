@@ -112,6 +112,119 @@ F = RING * R_out / R_in
 inside.data.transform(Matrix.Diagonal((F, F, 1, 1)))
 print("inside scaled x%.4f: ring ends at %.4f of the rim" % (F, rmax(inside) / R_out))
 
+# ---------------- inside shape after the reference (owner 2026-12-10: "forma in sine ... ca in referinta") ----------------
+# The live cone rises about 28 degrees from 0.44 R to the turret; the reference cone is almost flat. The live pocket
+# frets stand tall and catch the light as big teeth; the reference has thin low dividers. Same rule in out/mahon3.mjs
+# (the GLB keeps the live inside mesh and applies it there): keep both in step.
+CONE_R, CONE_FLAT = 0.445, 0.35          # cone: r < 0.445 R_out (frets excluded), heights above its edge x0.35
+FRET_W, FRET_H = 0.5, 0.6                # frets: angular width x0.5 around each divider's centre, height above the floor x0.6
+def inside_shape(o):
+    me = o.data; uvd = me.uv_layers[0].data
+    fret = set()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            u, v = uvd[li].uv
+            vi = me.loops[li].vertex_index                                      # frets: UV islands out of the disc, in the pocket band only
+            if math.hypot(u - 0.5, v - 0.5) > 0.437 and math.hypot(*me.vertices[vi].co.xy) / R_out < 0.70: fret.add(vi)   # the number ring (0.74) has some too
+    vs = me.vertices
+    rn = lambda v: math.hypot(v.co.x, v.co.y) / R_out
+    cone = [v for v in vs if v.index not in fret and rn(v) < CONE_R]
+    zr = min(v.co.z for v in cone if rn(v) > 0.40)                        # the cone's outer edge
+    for v in cone: v.co.z = zr + (v.co.z - zr) * CONE_FLAT
+    step = 2 * math.pi / 37; sx = sy = 0.0
+    for i in fret:
+        t = math.atan2(vs[i].co.y, vs[i].co.x); sx += math.cos(t / step * 2 * math.pi); sy += math.sin(t / step * 2 * math.pi)
+    t0 = math.atan2(sy, sx) / (2 * math.pi) * step
+    zf = min(vs[i].co.z for i in fret)                                    # pocket floor
+    for i in fret:
+        v = vs[i]; r = math.hypot(v.co.x, v.co.y); t = math.atan2(v.co.y, v.co.x)
+        k = round((t - t0) / step); tc = t0 + k * step; t = tc + (t - tc) * FRET_W
+        v.co.x, v.co.y = r * math.cos(t), r * math.sin(t); v.co.z = zf + (v.co.z - zf) * FRET_H
+    me.update()
+    top = max(v.co.z for v in cone)
+    print("inside shape: cone edge %.4f, top now %.4f; %d fret verts, theta0 %.4f" % (zr, top, len(fret), t0))
+    return top, t0
+CONE_TOP, T0 = inside_shape(inside)
+
+# ---------------- pockets after the reference (owner 2026-12-10, 6_sectiune: "trebuie sa fie un perete acolo") ----------------
+# The live pockets are a flat floor and a straight wall in flat colour: from the three-quarter camera the black ones read
+# as a black band. They are cut out of the inside (every face with all corners in 0.45-0.5735 R, frets included; same
+# rule in out/mahon3.mjs) and rebuilt as their own part, baked to its own texture: a rounded metal rim on each side,
+# 37 deep pockets (concave floor, curved back wall) in the colour of the number above, and thin metal blades with a
+# rounded top. Heights keep the live floor (0.004) where the ball rests (r 0.487 R, out/ball_phases.py).
+BAND = (0.45, 0.5735)
+def cut_band(o):
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    rn = lambda v: math.hypot(v.co.x, v.co.y) / R_out
+    dead = [f for f in bm.faces if all(BAND[0] <= rn(v) <= BAND[1] for v in f.verts)]
+    bmesh.ops.delete(bm, geom=dead, context="FACES"); bm.to_mesh(o.data); bm.free(); o.data.update()
+    print("pocket band cut: %d faces" % len(dead))
+
+def pocket_colours(o, t0, step):
+    # colour of each pocket = colour of the number tile at the same angle (read from inside_albedo.png through the UV)
+    im = bpy.data.images.load(os.path.join(tex, "inside_albedo.png")); W_, H_ = im.size
+    import numpy as np
+    px = np.array(im.pixels[:], np.float32).reshape(H_, W_, 4)
+    me = o.data; uvd = me.uv_layers[0].data; tiles = []
+    for p in me.polygons:
+        c = p.center; r = math.hypot(c.x, c.y) / R_out
+        if 0.62 < r < 0.70:
+            u = sum(uvd[li].uv.x for li in p.loop_indices) / p.loop_total; v = sum(uvd[li].uv.y for li in p.loop_indices) / p.loop_total
+            tiles.append((math.atan2(c.y, c.x), u, v))
+    out = []
+    for k in range(37):
+        a = t0 + (k + 0.5) * step
+        t = min(tiles, key=lambda q: abs((q[0] - a + math.pi) % (2 * math.pi) - math.pi))
+        rgb = px[min(H_ - 1, int(t[2] * H_)), min(W_ - 1, int(t[1] * W_)), :3]
+        out.append("green" if rgb[1] > 0.25 and rgb[0] < 0.25 else "red" if rgb[0] > 0.35 and rgb[1] < 0.2 else "black")
+    print("pocket colours:", "".join(c[0] for c in out), out.count("red"), "red", out.count("black"), "black", out.count("green"), "green")
+    return out
+
+# (r in R_out, z in m x100, metal) from the inner rim outwards; the number ring starts at r 0.573, z 0.031
+P_POCKET = [(0.452, 0.018, 1), (0.455, 0.022, 1), (0.460, 0.0235, 1), (0.465, 0.022, 1), (0.467, 0.019, 1),     # inner rim
+            (0.468, 0.016, 0), (0.471, 0.010, 0), (0.477, 0.006, 0), (0.488, 0.0042, 0), (0.505, 0.004, 0),     # floor
+            (0.530, 0.004, 0), (0.545, 0.0055, 0), (0.554, 0.009, 0), (0.560, 0.015, 0), (0.564, 0.022, 0),     # back wall
+            (0.565, 0.029, 0), (0.566, 0.032, 1), (0.570, 0.0365, 1), (0.577, 0.0385, 1), (0.585, 0.037, 1),     # outer rim
+            (0.590, 0.0335, 1), (0.590, 0.029, 1)]
+BLADE = dict(r0=0.466, r1=0.566, z0=0.0035, z1=0.0215, t=0.0034)            # thin dividers, top below both rims
+def build_pockets(t0, colours):
+    step = 2 * math.pi / 37
+    me = bpy.data.meshes.new("pockets"); ob = bpy.data.objects.new("pockets", me); scn.collection.objects.link(ob)
+    bm = bmesh.new(); metal = bm.faces.layers.float.new("metal"); col = bm.faces.layers.int.new("pocket")
+    seg = 37 * 12
+    rings = [[bm.verts.new((r * R_out * math.cos(t0 + 2 * math.pi * i / seg), r * R_out * math.sin(t0 + 2 * math.pi * i / seg), z))
+              for i in range(seg)] for r, z, _ in P_POCKET]
+    cid = {"red": 0, "black": 1, "green": 2}
+    for p in range(len(P_POCKET) - 1):
+        for i in range(seg):
+            j = (i + 1) % seg
+            f = bm.faces.new((rings[p][i], rings[p + 1][i], rings[p + 1][j], rings[p][j]))
+            f[metal] = float(P_POCKET[p][2] and P_POCKET[p + 1][2]); f[col] = cid[colours[(i * 37) // seg]]
+    T = BLADE["t"] / 2; z0, z1 = BLADE["z0"], BLADE["z1"]
+    sec = [(-T, z0), (-T, z1 - 0.003), (-T * 0.75, z1 - 0.001), (0, z1), (T * 0.75, z1 - 0.001), (T, z1 - 0.003), (T, z0)]
+    for k in range(37):
+        a = t0 + k * step; ca, sa = math.cos(a), math.sin(a)
+        ends = []
+        for r in (BLADE["r0"] * R_out, BLADE["r1"] * R_out):
+            ends.append([bm.verts.new((r * ca - w * sa, r * sa + w * ca, z)) for w, z in sec])
+        for s in range(len(sec) - 1):
+            f = bm.faces.new((ends[0][s], ends[0][s + 1], ends[1][s + 1], ends[1][s])); f[metal] = 1.0
+        for e in ends:
+            f = bm.faces.new(e); f[metal] = 1.0
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+    print("pockets: %d faces" % len(me.polygons))
+    return ob
+POCKET_COLOURS = pocket_colours(inside, T0, 2 * math.pi / 37)
+cut_band(inside)
+pockets = build_pockets(T0, POCKET_COLOURS)
+
 # ---------------- outside: new lathe after the reference (4_profil, 6_sectiune), owner 2026-12-10 ----------------
 # Reference structure: one thick metal lip (flat top, rounded outer bulge that overhangs), a thin metal band under it,
 # a convex wood side wall rounded at the bottom, a recessed wood plinth (0.885 R), and inside one glossy concave wood bowl
@@ -157,7 +270,7 @@ print("outside lathe: %d verts, r max %.4f (live 0.5126)" % (len(me.vertices), r
 
 # ---------------- turret: lathe after 5_turela.png (pixels: radius from the axis, y down; 0.000368 m per px x100) ----------------
 old = objs["geo1_turret_0"]
-zb = min((old.matrix_world @ v.co).z for v in old.data.vertices)            # base height 0.121 (x100 units)
+zb = CONE_TOP                                                                # sits on the flattened cone (was the old knob's base, 0.121)
 ztop = max((old.matrix_world @ v.co).z for v in old.data.vertices)
 P = [(0, 635), (170, 635), (178, 627), (178, 596), (172, 589), (150, 587), (148, 577), (148, 546), (142, 539),
      (136, 528), (126, 503), (112, 470), (94, 432), (78, 398), (68, 373), (64, 364), (70, 359), (71, 335), (62, 330),
@@ -205,8 +318,11 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
         wv.inputs["Distortion"].default_value = 4.0; wv.inputs["Detail"].default_value = 8.0; wv.inputs["Detail Scale"].default_value = 4.0
         ta = n.new("ShaderNodeValToRGB"); cr = ta.color_ramp
         srgb = lambda c: tuple(((x / 255 + 0.055) / 1.055) ** 2.4 for x in c) + (1,)
-        cr.elements[0].color = srgb((44, 9, 3)); cr.elements[1].color = srgb((104, 32, 10))     # mid contrast: (56,13,4)-(92,26,8) looked painted, (22,6,2)-(96,36,14) zebra
-        e = cr.elements.new(0.55); e.color = srgb((74, 18, 6))
+        # tuned in the game against the reference bowl (1_sus: p10 (56,9,0), p50 (76,16,3)); the warm light and ACES eat
+        # green, so the albedo is browner than the target. WOOD="r,g,b;r,g,b;r,g,b" (dark, mid, light) overrides for tuning.
+        W = [tuple(int(x) for x in c.split(",")) for c in os.environ.get("WOOD", "22,6,2;60,24,7;112,50,18").split(";")]
+        cr.elements[0].color = srgb(W[0]); cr.elements[1].color = srgb(W[2])
+        e = cr.elements.new(0.55); e.color = srgb(W[1])
         L.new(tco.outputs["Object"], mp.inputs["Vector"]); L.new(mp.outputs["Vector"], wv.inputs["Vector"]); L.new(wv.outputs["Fac"], ta.inputs["Fac"])
     else:
         ta = n.new("ShaderNodeTexImage"); ta.image = img(albedo)
@@ -234,6 +350,26 @@ cm = bpy.data.materials.new("Gold"); cm.use_nodes = True
 cb = next(x for x in cm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
 cb.inputs["Base Color"].default_value = GOLD; cb.inputs["Metallic"].default_value = 1; cb.inputs["Roughness"].default_value = 0.14   # sharper: dark and bright bands as on 5_turela
 set_mat(tur, cm)
+
+# pockets: lacquer in the colour of the number above (attribute "pocket": 0 red, 1 black, 2 green), satin gold rims and blades
+pm = bpy.data.materials.new("Pockets"); pm.use_nodes = True; nt = pm.node_tree; n = nt.nodes; L = nt.links
+pb = next(x for x in n if x.type == "BSDF_PRINCIPLED")
+ap = n.new("ShaderNodeAttribute"); ap.attribute_name = "pocket"; ap.attribute_type = "GEOMETRY"
+am = n.new("ShaderNodeAttribute"); am.attribute_name = "metal"; am.attribute_type = "GEOMETRY"
+mr_ = n.new("ShaderNodeMapRange"); mr_.inputs[2].default_value = 2.0; L.new(ap.outputs["Fac"], mr_.inputs[0])
+cr_ = n.new("ShaderNodeValToRGB"); cr_.color_ramp.interpolation = "CONSTANT"
+srgb_ = lambda c: tuple(((x / 255 + 0.055) / 1.055) ** 2.4 for x in c) + (1,)
+cr_.color_ramp.elements[0].color = srgb_((168, 10, 16)); cr_.color_ramp.elements[1].position = 0.9; cr_.color_ramp.elements[1].color = srgb_((8, 104, 40))
+e_ = cr_.color_ramp.elements.new(0.4); e_.color = srgb_((14, 11, 11))
+L.new(mr_.outputs[0], cr_.inputs[0])
+mx_ = n.new("ShaderNodeMix"); mx_.data_type = "RGBA"; L.new(am.outputs["Fac"], mx_.inputs["Factor"])
+L.new(cr_.outputs["Color"], mx_.inputs[6]); mx_.inputs[7].default_value = (0.62, 0.45, 0.10, 1); L.new(mx_.outputs[2], pb.inputs["Base Color"])
+# no metal: the pockets spin, so they are baked without reflections and a metallic gold would bake black (first try:
+# p99 green 0.008). Diffuse satin gold, as the inside's own rings (Mahogany_inside cu_colour); the game's clear coat shines.
+rr_ = n.new("ShaderNodeMapRange"); rr_.inputs[3].default_value = 0.35; rr_.inputs[4].default_value = 0.24
+L.new(am.outputs["Fac"], rr_.inputs[0]); L.new(rr_.outputs[0], pb.inputs["Roughness"])
+pb.inputs["Specular IOR Level"].default_value = 0.3
+set_mat(pockets, pm)
 
 # ---------------- light: dark warm room, a ring of ceiling spots, a soft overhead key ----------------
 w = bpy.data.worlds.new("Room"); scn.world = w; w.use_nodes = True
@@ -318,8 +454,9 @@ if mode == "debug":   # flat albedo from straight above: checks the UV mapping
 
 if mode == "preview":
     scn.render.resolution_x = scn.render.resolution_y = 1100
-    for name, loc, lens in [("game", (0, -1.45, 2.7), 85), ("three_quarter", (0, -1.9, 1.35), 70)]:
-        scn.camera = camera(name, loc, lens=lens)
+    for name, loc, lens, tgt in [("game", (0, -1.45, 2.7), 85, (0, 0, 0.05)), ("three_quarter", (0, -1.9, 1.35), 70, (0, 0, 0.05)),
+                                 ("pockets", (0.05, -0.62, 0.34), 55, (0.0, -0.26, 0.02))]:      # close-up like 6_sectiune
+        scn.camera = camera(name, loc, target=tgt, lens=lens)
         scn.render.filepath = os.path.join(out, f"prev_{name}.png"); bpy.ops.render.render(write_still=True)
         print("rendered", name)
 
@@ -329,20 +466,44 @@ if mode == "bake":
     scn.render.bake.view_from = "ACTIVE_CAMERA"     # highlights where the game's camera sees them
     import numpy as np
     SMAX = 4.0                                      # emissive strength in the GLB: the PNG holds radiance / SMAX
-    for o, size in [(inside, 2048), (outside, 2048), (tur, 1024)]:
+    # lamp reflections as on the reference (1_sus, 2/3_trei_sferturi): a ring of short spots on the gold lip, softer
+    # streaks on the lacquered bowl just inside it and bars on the side wall. The outside never spins and the game's
+    # camera is fixed, so they are painted into the baked radiance (UV is polar: angle = world angle, see PROF).
+    GLINTS = int(os.environ.get("GLINTS", "0"))   # off: owner 2026-12-10 "hai sa stergem punctele luminoase" (20 = the try that was shown)
+    def rn_at(i):                                                               # UV radius of PROF point i
+        return 0.42 + 0.56 * lens[i] / lens[-1]
+    def add_glints(px, size):
+        g = (np.arange(size) + 0.5) / size
+        u, v = np.meshgrid(g, g)                                                # Blender pixels run bottom-up: row = v
+        rn = np.hypot(u - 0.5, v - 0.5) * 2; ang = np.arctan2(v - 0.5, u - 0.5)
+        step = 2 * np.pi / GLINTS; d = (ang - 0.11) % step; d = np.minimum(d, step - d)
+        add = np.zeros((size, size, 3), np.float32)
+        def zone(i0, i1, aw, gain, col, rw=1.0):
+            r0, r1 = rn_at(i0), rn_at(i1); c = (r0 + r1) / 2; w = abs(r1 - r0) / 2 * rw
+            m = (np.exp(-((rn - c) / max(w, 1e-4)) ** 2) * np.exp(-(d / aw) ** 2)) ** 1.5 * gain   # point-like core, soft falloff
+            add[...] += m[..., None] * np.array(col, np.float32)
+        zone(13, 14, 0.028, 4.5, (1.0, 0.82, 0.5), 0.5)   # lip top (0.920-0.970 R): small warm spots (first try at full width read as white bars)
+        zone(7, 9, 0.05, 1.1, (1.0, 0.72, 0.55))        # bowl lacquer just inside the lip (0.870-0.882 R)
+        zone(24, 26, 0.025, 1.6, (1.0, 0.8, 0.6))       # side wall (z 0.101-0.020): vertical bars
+        px[:, :3] += add.reshape(-1, 3)
+        print("glints added:", GLINTS)
+    parts = os.environ.get("PARTS", "inside,outside,turret,pockets").split(",")   # PARTS=outside: bake only that part (tuning)
+    for o, size in [(inside, 2048), (outside, 2048), (tur, 1024), (pockets, 2048)]:
+        part = "pockets" if o is pockets else o.name.split("_")[1]
+        if part not in parts: continue
         im = bpy.data.images.new(f"bake_{o.name}", size, size, float_buffer=True)
         for m in o.data.materials:
             t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = im; m.node_tree.nodes.active = t
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
         # the inside spins: baked reflections would turn with it (spots and arcs circling the cone).
         # Bake it without glossy light; the game draws its shine live (clearcoat in out/mahon3.mjs).
-        scn.render.bake.use_pass_glossy = o is not inside
+        scn.render.bake.use_pass_glossy = o is not inside and o is not pockets   # both spin
         bpy.ops.object.bake(type="COMBINED", margin=8, use_clear=True)
-        part = o.name.split('_')[1]
         im.filepath_raw = os.path.join(out, f"bake_{part}.exr"); im.file_format = "OPEN_EXR"; im.save()
         px = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
         # soft shoulder on the brightest channel, same scale for all three: highlights roll off and keep their
         # copper hue (per channel they went cream-white, the lip near the camera read (203,197,185))
+        if o is outside and GLINTS > 0: add_glints(px, size)
         L = px[:, :3]; KNEE = 0.7 if o is outside else 0.35; m = L.max(1, keepdims=True)   # rim: higher knee, it read dull (86,39,22) vs reference (175,119,93)
         mc = np.where(m > KNEE, KNEE + (m - KNEE) / (1 + (m - KNEE) / KNEE), m)
         L = L * (mc / np.maximum(m, 1e-6))
@@ -352,11 +513,13 @@ if mode == "bake":
         pn.filepath_raw = os.path.join(out, f"bake_{part}.png"); pn.file_format = "PNG"; pn.save()
         print("radiance", part, "p50", np.percentile(px[:, :3], 50, 0).round(4), "p99", np.percentile(px[:, :3], 99, 0).round(3))
         print("baked", o.name)
-    for o in (inside, outside, tur):                                        # back to file scale for export
+    for o in (inside, outside, tur, pockets):                               # back to file scale for export
         o.data.transform(Matrix.Scale(1 / S, 4))
     bpy.ops.object.select_all(action="DESELECT"); tur.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, "turret.glb"), use_selection=True, export_apply=True)
     bpy.ops.object.select_all(action="DESELECT"); outside.select_set(True)          # the outside with the new diamonds
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, "outside.glb"), use_selection=True, export_apply=True)
+    bpy.ops.object.select_all(action="DESELECT"); pockets.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, "pockets.glb"), use_selection=True, export_apply=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "mahon3.blend"))
     print("saved")

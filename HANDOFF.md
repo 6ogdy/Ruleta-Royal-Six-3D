@@ -1,5 +1,28 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (afternoon): M1 in satin gold again, reference shape, new pockets
+
+Owner: "sa nu fie cupru, sa fie gold satinat, dar forma in sine si alte culori sa fie ca in referinta". The copper of the
+morning (`out/cupru.py`, a recolour of the baked textures) is superseded: M1 is baked again in Blender, now on this Mac
+(Blender 5.2.5 LTS from Homebrew, `blender` on PATH; the pipeline ran unchanged on 5.2). Changes, all in
+`out/blender/mahon3.py` and mirrored in `out/mahon3.mjs` where the GLB keeps the live inside mesh:
+- Cone flattened to 0.35 of its rise (reference cone is almost flat); the turret sits on the new cone top (0.0639).
+- Pockets rebuilt as their own part (`pockets.glb`, `bake_pockets.png`, a second primitive of the inside mesh, so it spins
+  with it): the live pocket band (all faces with every corner in 0.45-0.5735 R, frets included) is cut out; new: a rounded
+  gold rim on each side, 37 pockets with a concave floor and curved back wall in the colour of the number above (read from
+  `inside_albedo.png` through the number ring's UV: 18 red, 18 black, 1 green), thin gold blades with a rounded top. The floor
+  stays at the live height (0.004) where the ball rests (0.487 R). The gold of the spinning parts is diffuse (a metallic gold
+  bakes black without the glossy pass). Not checked: a filmed round with the ball.
+- Bowl wood colour tuned in the game against the reference (`WOOD` default "22,6,2;60,24,7;112,50,18": bowl p50 (85,23,9),
+  reference (76,16,3)).
+- Baked lamp glints on lip, bowl and side wall: tried, then removed by the owner ("hai sa stergem punctele luminoase");
+  `GLINTS=20` turns them back on.
+- Tuning switches: `PARTS=inside,outside,turret,pockets` bakes only those parts (outside alone ~1 min at 32 samples), `WOOD`,
+  `GLINTS`; preview mode also renders a pocket close-up (`prev_pockets.png`).
+- Rebuild: `python3 out/glb_images.py docs/img/roulette.glb out/tex_orig`, `python3 out/mahon3_tex.py out/tex_orig out/mahon3`,
+  `blender -b --factory-startup --python out/blender/mahon3.py -- <abs roulette.glb> <abs out/mahon3> <abs out/mahon3> bake 128`
+  (~9 min on CPU), `node out/mahon3.mjs docs/img/roulette.glb out/mahon3 docs/img/variante/M1.glb 0.5`.
+
 ## Update 2026-12-10 (morning): M1 back to copper, like the reference sheet
 
 Owner, with the six-view reference sheet: "fa ca in referinta, sa fie cat mai asemanatoare". This reverses the satin gold of the night before.
