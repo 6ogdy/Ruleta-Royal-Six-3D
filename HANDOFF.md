@@ -1,5 +1,25 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (night, last): M5 = the live wheel, pockets and number boxes as one cell, two gold lines
+
+M5 (`docs/img/variante/M5.glb`, demo button "M5 (nou)", the demo's default; M4 stays M4g for IT) keeps the live
+geometry byte-identical (reskin_live check passed), so the ball is the live wheel's. Inside baked with
+`SHAPE=live METAL=copper POCKET_3D=1 PARTS=inside blender ... -- <roulette.glb> <out/mahon3> <out/m5> bake 128`, outside
+and turret images copied from the M4e/M4j bakes (bowl in the cone's veneer, `WOOD_TEX=cone`).
+Per point, by object-space radius r/R_out (all in the POCKET_3D block of `out/blender/mahon3.py`):
+- 0.40-0.5155: pocket colour by angle sector, emission `POCKET_GLOW` 0.6 plus `POCKET_WALL_GLOW` 2.0 x (1-|normal z|)
+  (the back walls read (0,33,3) without it; now green tile (0,121,26), wall (0,107,25), floor (0,124,26)).
+- 0.5155-0.653: the number ring is ONE sloped surface (`out/ring_verts.py`: vertices only at r 0.510-0.515 and
+  0.650-0.655), so the whole slope takes the tile colour, no glow. The "two parts" the owner saw were colouring.
+- Gold lines (0.80, 0.52, 0.10): `GOLD_LINE` 0.010 wide from 0.5155 (box/pocket edge), `GOLD_OUT` 0.641 to the edge.
+- No copper lines on the ring (they read as an extra divider); the frets are diffuse copper (0.75, 0.30, 0.12).
+- Shots like the GPT sheet's 6_sectiune: `py out/mk_shot.py` makes a temporary `docs/_shot.html` (three.js devtools
+  hook, UI hidden); in the page set `scene.onBeforeRender` to place the camera and call `cam.updateMatrixWorld(true)`
+  after `lookAt` (the game re-aims the camera each frame). Delete `_shot.html` after. The GPT views of the wheel
+  (Higgsfield `gpt_image_2_6`, 2 credits each) are in `out/ref/gpt26_m4h/` (local only).
+- Still unlike GPT (geometry, IT): wide fret blocks, flat pocket floors. Not checked on M5: a filmed round (meshes
+  byte-identical to M4, which gave 0/1801 NaN frames).
+
 ## Update 2026-12-10 (after midnight): M4 = M4g, pockets coloured per point by angle (replaces POCKET_FILL)
 
 The M4f pockets below were wrong (owner: "nu e bine"): seen from a top camera (`#sc={"cam":[0,3.2,0.001],"fov":30}`)

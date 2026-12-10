@@ -498,11 +498,41 @@ if LIVE_SHAPE and os.environ.get("POCKET_3D") == "1":
     tco = NN.new("ShaderNodeTexCoord"); sep = NN.new("ShaderNodeSeparateXYZ"); LL.new(tco.outputs["Object"], sep.inputs[0])
     ang = mth("FLOORED_MODULO", mth("SUBTRACT", mth("ARCTAN2", sep.outputs["Y"], sep.outputs["X"]), T0), 2 * math.pi)
     k = mth("FLOOR", mth("DIVIDE", ang, step))
-    col = mix(mth("FLOORED_MODULO", k, 2.0), COL[0], COL[1])
-    col = mix(mth("COMPARE", k, 35.0, 0.5), col, COL[2])
-    col = mix(mth("COMPARE", k, 36.0, 0.5), col, COL[1])
+    # shader colours, tuned so the pockets read as the number tiles above them in the game (owner: "2 culori de
+    # verde"; measured: tile 0 (48,143,69), pocket floor (0,120,25), wall (0,45,6) with the earlier values)
+    SHC = [tuple(float(x) for x in os.environ.get(k_, d_).split(",")) + (1,) for k_, d_ in
+           (("POCKET_RED", "0.38,0.004,0.008"), ("POCKET_BLACK", "0.006,0.004,0.004"), ("POCKET_GREEN", "0.003,0.14,0.02"))]
+    col = mix(mth("FLOORED_MODULO", k, 2.0), SHC[0], SHC[1])
+    col = mix(mth("COMPARE", k, 35.0, 0.5), col, SHC[2])
+    col = mix(mth("COMPARE", k, 36.0, 0.5), col, SHC[1])
+    # per point, by radius (owner 2026-12-10, "de ce e asa mult loc liber pana la buzunare?"): the pocket colour runs
+    # from 0.40 R to where the number tiles start (0.544 R, out/blender/probe_sectors.py radial sweep: floor to 0.511,
+    # then the back wall and the flat ring in black lacquer to 0.544), frets excluded; on 0.511-0.544, where there
+    # are no frets, thin copper lines continue the dividers.
+    rad = mth("DIVIDE", mth("SQRT", mth("ADD", mth("MULTIPLY", sep.outputs["X"], sep.outputs["X"]), mth("MULTIPLY", sep.outputs["Y"], sep.outputs["Y"]))), R_out)
+    inband = mth("MULTIPLY", mth("MULTIPLY", mth("GREATER_THAN", rad, 0.40), mth("LESS_THAN", rad, 0.5155)), mth("SUBTRACT", 1.0, attr("pfret")))
+    frac = mth("FRACT", mth("DIVIDE", ang, step))
+    edge = mth("MULTIPLY", mth("MULTIPLY", mth("MINIMUM", frac, mth("SUBTRACT", 1.0, frac)), step), rad)   # distance to the divider, in R
+    # (copper lines on 0.511-0.544 removed: they read as an extra divider under the number boundary, owner 2026-12-10)
     out_ = mix(attr("pfret"), src, FRET_CU)
-    out_ = mix(attr("pfill"), out_, col)
+    out_ = mix(inband, out_, col)
+    GOLD_W = float(os.environ.get("GOLD_LINE", "0.010"))       # the gold line's width, from the ring's inner edge (0.5155)
+    ring = mth("MULTIPLY", mth("GREATER_THAN", rad, 0.5155), mth("SUBTRACT", 1.0, attr("pfret")))
+    out_ = mix(ring, out_, col)
+    gold = mth("MULTIPLY", ring, mth("LESS_THAN", rad, 0.5155 + GOLD_W))
+    GOLD_OUT = float(os.environ.get("GOLD_OUT", "0.641"))      # outer gold line: from here to the inside's edge (0.653)
+    gold = mth("MAXIMUM", gold, mth("MULTIPLY", ring, mth("GREATER_THAN", rad, GOLD_OUT)))
+    out_ = mix(gold, out_, (0.80, 0.52, 0.10, 1))
+    # the back walls face the cone and the frets shade the floors: baked, they read as black bars inside the red
+    # pockets (owner: "de ce e negru inauntru la buzunare?"). POCKET_GLOW (default 0.6): the pocket colour also as
+    # emission, so the bake keeps it where the lamps do not reach; the frets get a little too.
+    gl = float(os.environ.get("POCKET_GLOW", "0.6"))
+    LL.new(mix(attr("pfret"), col, FRET_CU), bsdf.inputs["Emission Color"])
+    # POCKET_WALL_GLOW (default 2.0): more on the steep faces (1 - |normal z|), the walls the lamps miss
+    geo = NN.new("ShaderNodeNewGeometry"); sn = NN.new("ShaderNodeSeparateXYZ"); LL.new(geo.outputs["Normal"], sn.inputs[0])
+    steep = mth("SUBTRACT", 1.0, mth("ABSOLUTE", sn.outputs["Z"]))
+    wg = float(os.environ.get("POCKET_WALL_GLOW", "2.0"))
+    LL.new(mth("ADD", mth("MULTIPLY", inband, mth("ADD", gl, mth("MULTIPLY", steep, wg))), mth("MULTIPLY", attr("pfret"), gl * 0.4)), bsdf.inputs["Emission Strength"])
     LL.new(out_, bsdf.inputs["Base Color"])
 set_mat(outside, material("Mahogany_outside", "proc", "attr:metal", 0.10, coat_w=0.0))   # lip sharp enough for the dotted ceiling spots of the reference; light coat: at 0.6 the concave bowl mirrored the lip all round as a grey veil (out/blender/probe_haze.py)
 cm = bpy.data.materials.new("Gold"); cm.use_nodes = True

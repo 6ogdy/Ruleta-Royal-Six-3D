@@ -23,6 +23,7 @@
 <div id="bar" role="toolbar" aria-label="Variante ruletă">
   <div class="row">
   <!-- v1 (M1) and v2 (M2) hidden from the bar by the owner (2026-12-10); #v=M1 / #v=M2 links still open them -->
+  <button data-v="M5">M5 (nou)</button>
   <button data-v="M4">v2, geometria originală</button>
   <button data-v="">Ruleta actuală</button>
   <span class="sep"></span>
@@ -34,7 +35,7 @@
   const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     frame.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
   addEventListener('resize', fit); fit();
-  const st = { v: 'M4', t: 's4' };   // background: Sala 4 only, the client's choice (2026-12-10); the other halls are no longer offered
+  const st = { v: 'M5', t: 's4' };   // background: Sala 4 only, the client's choice (2026-12-10); the other halls are no longer offered
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has('v')) st.v = q.get('v');   // #t= from older links is ignored: always Sala 4
   const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
