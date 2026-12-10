@@ -21,7 +21,7 @@
         if (h.get('sc')) window.__RR_SCENE = JSON.parse(h.get('sc'));
         var t = h.get('t') || '';
         if (/^s[1-4]$/.test(t)) document.documentElement.classList.add('theme-negru', 'theme-' + t);
-        if (h.get('r') === '1') document.documentElement.classList.add('doar-roata');   // #r=1: only the wheel (demo button "Doar roata")
+        if (h.get('r') === '1') document.documentElement.classList.add('doar-roata');   // #r=1: idle pop-up hidden (demo button "Ascunde planșa")
         var b = parseFloat(h.get('b'));
         if (b >= 0) document.documentElement.style.setProperty('--sala-blur', b + 'px');
       })();
@@ -29,8 +29,8 @@
     <script type="module" crossorigin src="./assets/index-DscbYZVF.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-0jaCMdVN.css">
     <link rel="stylesheet" href="./theme/negru-auriu.css">
-    <!-- "Doar roata": everything but the 3D wheel and the hall hidden (visibility, so nothing moves under it) -->
-    <style>html.doar-roata .App > :not(.MainVisual), html.doar-roata .MainVisual > :not(:first-child) { visibility: hidden !important; }</style>
+    <!-- "Ascunde planșa": hides only the idle pop-up (bet options, winners); panels and wheel stay -->
+    <style>html.doar-roata .HowToPlayMesages { visibility: hidden !important; }</style>
   </head>
   <body>
     <div id="root"></div>

@@ -27,7 +27,7 @@
   <button data-v="M4">v2, geometria originală</button>
   <button data-v="">Ruleta actuală</button>
   <span class="sep"></span>
-  <button id="roata" aria-pressed="false">Doar roata</button>
+  <button id="roata" aria-pressed="false">Ascunde planșa</button>
   </div>
 </div>
 <script>
@@ -39,7 +39,16 @@
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has('v')) st.v = q.get('v');   // #t= from older links is ignored: always Sala 4
   const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
-  let roata = q.get('r') === '1';   // "Doar roata": hide the game's UI, keep the wheel (toggled live, no reload)
+  let roata = q.get('r') === '1';   // "Ascunde planșa": hide the idle pop-up only (toggled live, no reload)
+  // the rule is put into the game page from here too: a joc.html cached from before the button (Pages: max-age 600)
+  // has no such rule, and the button then did nothing (owner, 2026-12-10)
+  function applyRoata() {
+    const d = frame.contentDocument; if (!d || !d.head) return;
+    if (!d.getElementById('doar-roata')) { const s = d.createElement('style'); s.id = 'doar-roata';
+      s.textContent = 'html.doar-roata .HowToPlayMesages { visibility: hidden !important; }';
+      d.head.appendChild(s); }
+    d.documentElement.classList.toggle('doar-roata', roata);
+  }
   const tag = () => `v=${st.v}&t=${st.t}${blur}${roata ? '&r=1' : ''}`;
   function load() {
     bar.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.v));
@@ -49,11 +58,11 @@
     // fresh iframe each time: the game reads the hash only at start, and a query string
     // would be taken by the game as its own client parameter
     const f = frame.cloneNode(); frame.replaceWith(f); frame = f; fit();
+    frame.addEventListener('load', applyRoata);
     frame.src = `joc.html#${tag()}`;
   }
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'roata') { roata = !roata; b.setAttribute('aria-pressed', roata); location.hash = tag();
-      frame.contentDocument.documentElement.classList.toggle('doar-roata', roata); return; }
+    if (b.id === 'roata') { roata = !roata; b.setAttribute('aria-pressed', roata); location.hash = tag(); applyRoata(); return; }
     if ('v' in b.dataset) st.v = b.dataset.v; else st.t = b.dataset.t; load(); });
   let h; const wake = () => { bar.classList.remove('hide'); clearTimeout(h); h = setTimeout(() => bar.classList.add('hide'), 3000); };
   addEventListener('mousemove', wake); wake(); load();
