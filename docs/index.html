@@ -37,7 +37,7 @@
   const fit = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     frame.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; };
   addEventListener('resize', fit); fit();
-  const st = { v: 'M5', t: 's4' };   // background: Sala 4 only, the client's choice (2026-12-10); the other halls are no longer offered
+  const st = { v: 'M5c', t: 's4' };   // M5c: the client's choice (2026-12-10)   // background: Sala 4 only, the client's choice (2026-12-10); the other halls are no longer offered
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has('v')) st.v = q.get('v');   // #t= from older links is ignored: always Sala 4
   const blur = q.has('b') ? `&b=${q.get('b')}` : '';   // background blur in px, passed on to the game
