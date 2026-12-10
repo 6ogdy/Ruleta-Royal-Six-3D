@@ -5,7 +5,8 @@
 - **M5c** (`docs/img/variante/M5c.glb`) is the demo's default. M5, M5b, M4 stay as buttons.
 - **3D delivery** (private archive `6ogdy/Ruleta-Royal-Six-3D-arhiva`, `livrari/2026-12-10-m5c/`): zip with
   `roata/roulette.glb` (byte-identical to M5c.glb), previews, README in Romanian (swap the GLB only, no code change).
-  Ball checked on M5c in the local game: 0 NaN frames of 5398 (`out/ball_probe.mjs`, `out/nan_count.py`), a filmed round.
+  Ball checked on M5c in the local game: 0 NaN frames of 5398 (`out/ball_probe.mjs`, `out/nan_count.py`); a filmed round (`out/film_fast.mjs`) rested in 9 and the game
+  announced 9. Archive commit 789c19e.
 - **2D delivery** (`livrari/2026-12-10-m5c-2d/`): the five 760x760 layers of the 2D game in the M5c look, same radii
   as live and as v2. Generator `ruleta-2d/make_layers_m5c.py` in the archive (imports the v2 `make_layers.py` and
   overrides the wood: both cone and bowl from M5c's inside bake `ruleta-2d/m5ctex/inside.png`, cone centre
