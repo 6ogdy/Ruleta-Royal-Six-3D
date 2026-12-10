@@ -4,7 +4,7 @@
 // Each page is kept open at least 15 s (model load), then captured at second 1-6 of a minute
 // (the live round begins at second 0; measured on the live game).
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [outDir, ...jobs] = process.argv.slice(2);
@@ -33,8 +33,16 @@ try {
     await send('Page.navigate', { url: 'about:blank' });
     await send('Page.navigate', { url });
     const t0 = Date.now();
+    // name.css next to the output (if present) is appended to the page after load: CSS variants over the real game
+    const cssFile = join(process.env.CSSDIR || outDir, `${name.split('@')[0]}.css`);
+    let css = null; try { css = readFileSync(cssFile, 'utf8'); } catch {}
+    let injected = !css;
     while (true) {
       await sleep(500);
+      if (!injected && Date.now() - t0 > 3000) {
+        await send('Runtime.evaluate', { expression: `document.head.appendChild(Object.assign(document.createElement('style'),{textContent:${JSON.stringify(css)}}))` });
+        injected = true;
+      }
       const s = new Date().getSeconds();
       if (Date.now() - t0 > 15000 && s >= SLO && s <= SHI) break;
     }

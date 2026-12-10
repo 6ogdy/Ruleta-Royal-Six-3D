@@ -1,0 +1,37 @@
+:root.theme-negru{--w-cu:#b06e41;--w-cu-dk:#9c5735;--w-wood:#4e1a0d;--w-wood-dk:#3c180c;--w-red:#990006;--w-black:#070302;--w-gold:#a8834f;
+ --w-bevel:linear-gradient(160deg,#e2a676 0%,#b06e41 30%,#5a2a14 55%,#9c5735 75%,#d39a6a 100%)}
+/* B: black lacquer (the wheel's black pockets) + two thin gold lines, like the wheel's number ring; no wood, no bevel */
+:root.theme-negru .bonus-cylinders:before{border:1px solid var(--w-gold)!important;border-radius:14px!important;
+ background:linear-gradient(180deg,#1a0d08 0%,var(--w-black) 45%,#120806 100%)!important;
+ box-shadow:inset 0 0 0 6px var(--w-black),inset 0 0 0 7px rgba(168,131,79,.55),0 12px 40px rgba(0,0,0,.6)}
+:root.theme-negru .con-BonusCylinderAnimation{background:transparent!important}
+:root.theme-negru .con-BonusCylinderAnimation:after{border:1px solid var(--w-gold)!important}
+:root.theme-negru .reel-face.red{background-color:var(--w-red)!important}
+:root.theme-negru .reel-face.black,:root.theme-negru .reel-face.burgundi{background-color:#140a07!important}
+:root.theme-negru :is(.gold-title,.gold-title2),:root.theme-negru :is(.gold-title,.gold-title2) div,:root.theme-negru .con-NumereBonus .numere-bonus-title-text{-webkit-text-fill-color:var(--w-gold)!important;color:var(--w-gold)!important}
+:root.theme-negru .numere-bonus-title:after{background:linear-gradient(90deg,transparent,var(--w-gold),transparent)!important;opacity:.8}
+:root.theme-negru .con-NumereBonus .numere-bonus-item{border-radius:6px!important;background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 40%)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-color:#140a07!important;box-shadow:inset 0 0 0 1px rgba(168,131,79,.35)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.red{background-color:var(--w-red)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.black{background-color:#140a07!important;box-shadow:inset 0 0 0 1px rgba(168,131,79,.35)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item .numere-bonus-multiplier{color:#e8c99a!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{filter:sepia(1) saturate(1.1) brightness(.85)!important;opacity:.5!important}
+/* B0: one radius scale 12 / 8 / 4 */
+:root.theme-negru .bonus-cylinders:before{border-radius:12px!important}
+:root.theme-negru .con-BonusCylinderAnimation{border-radius:8px!important}
+:root.theme-negru .reel-viewport{border-radius:8px!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item{border-radius:8px!important}
+:root.theme-negru .con-BonusCylinderAnimation:after{border-radius:4px!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.is-result-match:before{border-radius:8px!important}
+/* B1: lacquer shine. A soft diagonal reflection on the panel, a light top edge, a light gloss on the tiles (light from above, like the pockets) */
+:root.theme-negru .bonus-cylinders:before{background:linear-gradient(115deg,transparent 28%,rgba(255,235,210,.06) 36%,transparent 46%),linear-gradient(180deg,#1a0d08 0%,var(--w-black) 45%,#120806 100%)!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,210,.18),inset 0 0 0 6px var(--w-black),inset 0 0 0 7px rgba(168,131,79,.55),0 12px 40px rgba(0,0,0,.6)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item,:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-image:linear-gradient(180deg,rgba(255,255,255,.10) 0,rgba(255,255,255,0) 45%,rgba(0,0,0,.15) 100%)!important}
+/* B1c: between B1a and B1b. Perspective 900, long fade, the light streak spread wide and low so it reads as a sheen and not as a smudge */
+:root.theme-negru .reel-viewport{perspective:900px!important;
+ -webkit-mask-image:linear-gradient(to bottom,transparent 4%,#000 27%,#000 73%,transparent 96%);mask-image:linear-gradient(to bottom,transparent 4%,#000 27%,#000 73%,transparent 96%)}
+:root.theme-negru .reel{translate:0 0 -176.486px}
+:root.theme-negru .reel-overlay{background:none!important}
+:root.theme-negru .reel-viewport::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+ background:linear-gradient(to right,rgba(0,0,0,.50) 0,rgba(0,0,0,.12) 11%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.12) 89%,rgba(0,0,0,.50) 100%),
+   linear-gradient(to bottom,rgba(0,0,0,.60) 0,rgba(0,0,0,.25) 25%,rgba(255,235,210,.05) 33%,rgba(255,235,210,.075) 40%,rgba(0,0,0,0) 46%,rgba(0,0,0,0) 56%,rgba(0,0,0,.30) 73%,rgba(0,0,0,.62) 100%)}

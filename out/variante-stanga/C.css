@@ -1,0 +1,18 @@
+:root.theme-negru{--w-cu:#b06e41;--w-cu-dk:#9c5735;--w-wood:#4e1a0d;--w-wood-dk:#3c180c;--w-red:#990006;--w-black:#070302;--w-gold:#a8834f;
+ --w-bevel:linear-gradient(160deg,#e2a676 0%,#b06e41 30%,#5a2a14 55%,#9c5735 75%,#d39a6a 100%)}
+/* C: no shared panel; each piece gets its own copper bevel rim, like the wheel's rim and turret */
+:root.theme-negru .bonus-cylinders:before{background:radial-gradient(60% 50% at 50% 50%,rgba(0,0,0,.45),transparent 75%)!important;border:0!important}
+:root.theme-negru .con-BonusCylinderAnimation{border:4px solid transparent;box-sizing:border-box;
+ background:linear-gradient(var(--w-black),var(--w-black)) padding-box,var(--w-bevel) border-box!important;box-shadow:0 10px 28px rgba(0,0,0,.65)}
+:root.theme-negru .con-BonusCylinderAnimation:after{border:2px solid var(--w-gold)!important;left:25px!important;top:214px!important}
+:root.theme-negru .reel-face.red{background-color:var(--w-red)!important}
+:root.theme-negru .reel-face.black,:root.theme-negru .reel-face.burgundi{background-color:var(--w-black)!important}
+:root.theme-negru :is(.gold-title,.gold-title2),:root.theme-negru :is(.gold-title,.gold-title2) div,:root.theme-negru .con-NumereBonus .numere-bonus-title-text{-webkit-text-fill-color:#e2a676!important;color:#e2a676!important;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+:root.theme-negru .numere-bonus-title:after{opacity:0!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item{border:3px solid transparent;
+ background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 45%) padding-box,linear-gradient(var(--tile,#140a07),var(--tile,#140a07)) padding-box,var(--w-bevel) border-box!important;box-shadow:0 8px 20px rgba(0,0,0,.6)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.red{--tile:var(--w-red)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.black{--tile:var(--w-black)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.green{--tile:#1d6b3e}
+:root.theme-negru .con-NumereBonus .numere-bonus-item .numere-bonus-multiplier{color:#e8c99a!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{filter:sepia(1) saturate(1.3) brightness(1)!important;opacity:.7!important}

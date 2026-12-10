@@ -1,0 +1,20 @@
+:root.theme-negru{--w-cu:#b06e41;--w-cu-dk:#9c5735;--w-wood:#4e1a0d;--w-wood-dk:#3c180c;--w-red:#990006;--w-black:#070302;--w-gold:#a8834f;
+ --w-bevel:linear-gradient(160deg,#e2a676 0%,#b06e41 30%,#5a2a14 55%,#9c5735 75%,#d39a6a 100%)}
+/* A: wood of the wheel's bowl + copper bevel rim with an inner gold line (like the wheel's rim and its number-ring lines) */
+:root.theme-negru .bonus-cylinders:before{border:3px solid transparent!important;border-radius:18px!important;
+ background:radial-gradient(120% 70% at 50% 0%,rgba(176,110,65,.22),transparent 60%) padding-box,
+   repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,transparent 2px 7px,rgba(255,190,140,.04) 7px 9px,transparent 9px 15px) padding-box,
+   linear-gradient(180deg,var(--w-wood) 0%,var(--w-wood-dk) 100%) padding-box,var(--w-bevel) border-box!important;
+ box-shadow:inset 0 0 0 5px rgba(0,0,0,.35),inset 0 0 0 6px var(--w-gold),0 12px 40px rgba(0,0,0,.6)}
+:root.theme-negru .con-BonusCylinderAnimation{background:rgba(0,0,0,.45)!important;box-shadow:inset 0 0 0 1px rgba(168,131,79,.5),inset 0 10px 24px rgba(0,0,0,.9),inset 0 -10px 24px rgba(0,0,0,.9)}
+:root.theme-negru .con-BonusCylinderAnimation:after{border:2px solid var(--w-gold)!important;box-shadow:0 0 14px rgba(168,131,79,.35)}
+:root.theme-negru .reel-face.red{background-color:var(--w-red)!important}
+:root.theme-negru .reel-face.black,:root.theme-negru .reel-face.burgundi{background-color:var(--w-black)!important}
+:root.theme-negru :is(.gold-title,.gold-title2),:root.theme-negru :is(.gold-title,.gold-title2) div,:root.theme-negru .con-NumereBonus .numere-bonus-title-text{-webkit-text-fill-color:#c9a06a!important;color:#c9a06a!important}
+:root.theme-negru .numere-bonus-title:after{background:var(--w-gold)!important;opacity:.7}
+:root.theme-negru .con-NumereBonus .numere-bonus-item{border:1px solid rgba(168,131,79,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -14px 20px rgba(0,0,0,.35)}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green){background-color:rgba(0,0,0,.35)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.red{background-color:var(--w-red)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item.black{background-color:var(--w-black)!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item .numere-bonus-multiplier{color:#e8c99a!important}
+:root.theme-negru .con-NumereBonus .numere-bonus-item:not(.red):not(.black):not(.green)::after{filter:sepia(1) saturate(1.2) brightness(.9)!important;opacity:.6!important}
