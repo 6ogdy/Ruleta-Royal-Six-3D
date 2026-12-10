@@ -1,6 +1,22 @@
 # Handoff for the next session
 
-## Update 2026-12-10 (late night): M4 = M4f, bowl in the cone's wood, pockets coloured to the numbers
+## Update 2026-12-10 (after midnight): M4 = M4g, pockets coloured per point by angle (replaces POCKET_FILL)
+
+The M4f pockets below were wrong (owner: "nu e bine"): seen from a top camera (`#sc={"cam":[0,3.2,0.001],"fov":30}`)
+the colours ran across the frets, because the pocket floors are large faces running under the frets and the live UVs
+are not laid out by angle. `POCKET_3D=1` in `out/blender/mahon3.py` (with SHAPE=live) colours the pocket band
+(faces 0.40-0.515 R_out, frets excluded) in the shader from the object-space angle: sector k from the fret at T0
+(4.85 deg), red when even, black when odd, green at 35, black at 36; asserted against the number ring's colours
+(`RBRB...RGB`, read through the mesh UVs). Fret faces get a brighter diffuse copper (0.75, 0.30, 0.12).
+`out/blender/probe_sectors.py` ray-casts the mesh: number tiles start/end at the fret angles (5.0/14.6 vs 4.85/14.55).
+- Rebuild the inside: `SHAPE=live METAL=copper POCKET_3D=1 PARTS=inside blender ... -- <roulette.glb> <out/mahon3>
+  <out/m4w_g> bake 128` (plain `out/mahon3` textures, not `mahon3_pf`); outside and turret images as for M4f.
+- Still unlike the reference (owner to say what next): the frets read as thick light blades from the game camera,
+  black pockets are flat black.
+- Blender pitfall met here: after `me.attributes.new` a second time, fetch both attributes again by name; writing
+  through the first handle hit freed memory (Windows heap corruption 0xc0000374, Blender died with no traceback).
+
+## Update 2026-12-10 (late night): M4 = M4f, bowl in the cone's wood, pockets coloured to the numbers (pockets superseded above)
 
 Owner, on M4: "acolo unde e rosu [bowl] sa fie aceeasi textura de lemn ca acolo unde e verde [cone]", then "negrul din
 buzunare". Geometry still byte-identical (reskin_live check passed). Demo bar: v1 and v2 buttons hidden, M4 by default

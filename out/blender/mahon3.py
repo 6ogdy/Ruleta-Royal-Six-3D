@@ -434,6 +434,76 @@ def set_mat(o, m):
     o.data.materials.clear(); o.data.materials.append(m)
 
 set_mat(inside, material("Mahogany_inside", "inside_albedo.png", "inside_cu.png", 0.45, metal=False, cu_colour=METAL_IN))   # satin copper frets, darker: as diffuse they read pale beige   # frets satin: polished they mirror the red pockets
+if LIVE_SHAPE and os.environ.get("POCKET_3D") == "1":
+    # POCKET_3D=1 (M4, owner 2026-12-10 after POCKET_FILL: the wall colour ran past the frets): the live pocket UVs are
+    # not laid out by angle, so the pockets are coloured from the mesh itself. Each non-fret face of the pocket band
+    # (0.40-0.515 R_out) takes the colour of the number-ring faces (0.52-0.64) above the same pocket, the pocket being
+    # the 1/37 sector between two frets (T0 from inside_shape); the frets themselves get a brighter copper (diffuse:
+    # METAL_IN read as brown wood in the game). Written as face attributes pcol/pfill, mixed over the base colour.
+    me = inside.data; uvd = me.uv_layers[0].data; im = bpy.data.images.load(os.path.join(tex, "inside_albedo.png"))
+    W_, H_ = im.size; px = im.pixels[:]
+    step = 2 * math.pi / 37
+    def sector(t): return int(math.floor(((t - T0) % (2 * math.pi)) / step)) % 37
+    votes = [[0, 0, 0] for _ in range(37)]                                       # red, black, green per sector
+    fretv = set()
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            u, v = uvd[li].uv
+            if math.hypot(u - 0.5, v - 0.5) > 0.437 and math.hypot(*me.vertices[me.loops[li].vertex_index].co.xy) / R_out < 0.70: fretv.add(me.loops[li].vertex_index)
+    for poly in me.polygons:
+        c = poly.center; rn_ = math.hypot(c.x, c.y) / R_out
+        if not 0.52 <= rn_ <= 0.64: continue
+        u = sum(uvd[li].uv.x for li in poly.loop_indices) / poly.loop_total; v = sum(uvd[li].uv.y for li in poly.loop_indices) / poly.loop_total
+        i = (min(H_ - 1, int(v * H_)) * W_ + min(W_ - 1, int(u * W_))) * 4; r_, g_ = px[i], px[i + 1]
+        votes[sector(math.atan2(c.y, c.x))][0 if r_ > 0.45 and g_ < 0.25 else 2 if g_ > r_ + 0.15 else 1] += 1
+    COL = [(0.38, 0.004, 0.008, 1), (0.006, 0.004, 0.004, 1), (0.003, 0.14, 0.02, 1)]   # linear: (168,10,16) (12,10,10) (8,104,40)
+    pc = [COL[max(range(3), key=lambda k: vt[k])] for vt in votes]
+    print("pocket colours by sector:", "".join("RBG"[COL.index(c)] for c in pc), "votes min", min(sum(vt) for vt in votes))
+    # the pocket floors are large faces that run under the frets, so a colour per face crossed the frets (seen from a
+    # top camera, 2026-12-10): the colour is computed per point in the shader from the object-space angle instead.
+    # Rule read from the number ring above: sector k (from the fret at T0) is red when k is even, black when odd,
+    # green at 35, black at 36 (37 sectors: after the green comes black, not the even sector's red); checked
+    # against the votes below.
+    rule = "".join("G" if k == 35 else "B" if k == 36 else "RB"[k % 2] for k in range(37))
+    got = "".join("RBG"[COL.index(c)] for c in pc)
+    assert got == rule, (got, rule)
+    me.attributes.new("pfill", "FLOAT", "FACE"); me.attributes.new("pfret", "FLOAT", "FACE")
+    pfill, pfret = me.attributes["pfill"], me.attributes["pfret"]   # fetched after both exist: a new layer moves the old one's memory (heap corruption 0xc0000374)
+    FRET_CU = (0.75, 0.30, 0.12, 1)
+    nf = nw = 0
+    for poly in me.polygons:
+        c = poly.center; rn_ = math.hypot(c.x, c.y) / R_out
+        if not 0.40 <= rn_ <= 0.515: continue
+        if all(me.loops[li].vertex_index in fretv for li in poly.loop_indices): pfret.data[poly.index].value = 1.0; nf += 1
+        else: pfill.data[poly.index].value = 1.0; nw += 1
+    print("pocket faces %d, fret faces %d" % (nw, nf))
+    mt = inside.data.materials[0]; nt = mt.node_tree; NN = nt.nodes; LL = nt.links
+    bsdf = next(x for x in NN if x.type == "BSDF_PRINCIPLED")
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    def mth(op, a_, b_=None, c_=None):
+        x = NN.new("ShaderNodeMath"); x.operation = op
+        for k_, v_ in enumerate((a_, b_, c_)):
+            if v_ is None: continue
+            if isinstance(v_, (int, float)): x.inputs[k_].default_value = v_
+            else: LL.new(v_, x.inputs[k_])
+        return x.outputs[0]
+    def mix(fac, a_, b_):
+        x = NN.new("ShaderNodeMix"); x.data_type = "RGBA"; LL.new(fac, x.inputs["Factor"])
+        for sock, v_ in ((x.inputs[6], a_), (x.inputs[7], b_)):
+            if isinstance(v_, tuple): sock.default_value = v_
+            else: LL.new(v_, sock)
+        return x.outputs[2]
+    def attr(name):
+        x = NN.new("ShaderNodeAttribute"); x.attribute_name = name; x.attribute_type = "GEOMETRY"; return x.outputs["Fac"]
+    tco = NN.new("ShaderNodeTexCoord"); sep = NN.new("ShaderNodeSeparateXYZ"); LL.new(tco.outputs["Object"], sep.inputs[0])
+    ang = mth("FLOORED_MODULO", mth("SUBTRACT", mth("ARCTAN2", sep.outputs["Y"], sep.outputs["X"]), T0), 2 * math.pi)
+    k = mth("FLOOR", mth("DIVIDE", ang, step))
+    col = mix(mth("FLOORED_MODULO", k, 2.0), COL[0], COL[1])
+    col = mix(mth("COMPARE", k, 35.0, 0.5), col, COL[2])
+    col = mix(mth("COMPARE", k, 36.0, 0.5), col, COL[1])
+    out_ = mix(attr("pfret"), src, FRET_CU)
+    out_ = mix(attr("pfill"), out_, col)
+    LL.new(out_, bsdf.inputs["Base Color"])
 set_mat(outside, material("Mahogany_outside", "proc", "attr:metal", 0.10, coat_w=0.0))   # lip sharp enough for the dotted ceiling spots of the reference; light coat: at 0.6 the concave bowl mirrored the lip all round as a grey veil (out/blender/probe_haze.py)
 cm = bpy.data.materials.new("Gold"); cm.use_nodes = True
 cb = next(x for x in cm.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
