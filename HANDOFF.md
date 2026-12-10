@@ -1,5 +1,21 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (night): M4 with calm bowl wood, closer to v2
+
+Owner: "cat mai aproape de [v2], dar sa nu stricam pozitia, dimensiunea, geometria, camera"; the 8 pins stay. Only the
+outside's bake changed: the bowl read as dense wavy stripes from the game's top camera (neighbour-pixel difference
+14.12 on the bowl in the game); now 4.67, mean colour (66,19,12) (was (80,21,13); M2 (79,17,5), so a little darker).
+- Bake (Windows, Blender 4.2, outside only, ~2 min): `SHAPE=live METAL=copper WOOD_DIST=4 WOOD="42,10,3;54,14,4;68,18,6"
+  PARTS=outside blender -b --factory-startup --python out/blender/mahon3.py -- <abs roulette.glb> <abs out/mahon3>
+  <abs out/m4w_d> bake 128`. `bake_inside.png` and `bake_turret.png` in that folder are images 0 and 4 copied byte for
+  byte from the previous M4.glb (`out/glb_images.py`), so inside and turret are unchanged.
+- Build: `python out/reskin_live.py docs/img/roulette.glb out/mahon3 docs/img/variante/M4.glb bake=out/m4w_d`
+  ("check passed: ... every mesh accessor byte-identical").
+- Tried and dropped: lower distortion alone (`WOOD_DIST=1.5`: straight stripes, as dense); `WOOD_SCALE=3` (new switch,
+  ring density, default 9) with the old or the low contrast: read as a vinyl record.
+- Not checked: a filmed round for NaN frames (meshes are byte-identical, so the colliders are the same). The private
+  delivery archive `livrari/2026-12-10-v2-geometrie-originala/` still holds the previous M4.
+
 ## Update 2026-12-10 (evening): M4, the live wheel with the v2 look, for IT
 
 IT then said the ball is replayed from a simulation made on the live wheel: dimensions, the 8 deflector pins and every

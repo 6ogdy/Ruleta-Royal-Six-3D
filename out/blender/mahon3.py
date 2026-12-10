@@ -371,7 +371,7 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
     b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
     if albedo == "proc":   # seamless mahogany: the live outside texture has seams that showed as 4 radial lines in the new bowl
         tco = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 2.0, 30.0)
-        wv = n.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = 9.0    # fine figure: scale 3 / distortion 9 read as wavy zebra in the game
+        wv = n.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = float(os.environ.get("WOOD_SCALE", "9"))    # WOOD_SCALE: ring density (M4's wide live bowl read as dense stripes at 9); fine figure: scale 3 / distortion 9 read as wavy zebra in the game
         # WOOD_DIST: the waviness. 4 = M1/M2; with DIMS=orig the bowl shows wider from the game's top camera and the
         # waves read as zebra stripes, so it defaults to a calmer figure there
         wd = float(os.environ.get("WOOD_DIST", "1.5" if DIMS == "orig" else "4.0"))
