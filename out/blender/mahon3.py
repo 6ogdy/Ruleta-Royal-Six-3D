@@ -390,14 +390,17 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
         mr.inputs[3].default_value, mr.inputs[4].default_value = 0.25, 0.97
         k = mth("DIVIDE", mth("MULTIPLY", mr.outputs[0], RC), ln)
         cmb = n.new("ShaderNodeCombineXYZ")
-        L.new(mth("ADD", mth("MULTIPLY", dx, k), CX), cmb.inputs["X"]); L.new(mth("ADD", mth("MULTIPLY", dy, k), CY), cmb.inputs["Y"])
+        REP = float(os.environ.get("WOOD_REP", "3"))
+        an = mth("MULTIPLY", mth("ARCTAN2", dy, dx), REP); fr = mth("MULTIPLY", k, ln)   # fr = radius on the cone disc
+        L.new(mth("ADD", mth("MULTIPLY", mth("COSINE", an), fr), CX), cmb.inputs["X"]); L.new(mth("ADD", mth("MULTIPLY", mth("SINE", an), fr), CY), cmb.inputs["Y"])
         ta = n.new("ShaderNodeTexImage"); ta.image = img("inside_albedo.png"); ta.interpolation = "Cubic"
         L.new(cmb.outputs[0], ta.inputs["Vector"])
         # WOOD_TINT="r,g,b" (linear multiply): the outside is lit brighter than the cone; in the game the untinted bowl
         # read (109,54,34) against the cone's (73,25,13), so the default darkens and reddens it by about (ratio)^2.2
         tint = n.new("ShaderNodeMixRGB"); tint.blend_type = "MULTIPLY"; tint.inputs["Fac"].default_value = 1.0
-        tint.inputs["Color2"].default_value = tuple(float(x) for x in os.environ.get("WOOD_TINT", "0.41,0.18,0.12").split(",")) + (1,)
-        L.new(ta.outputs["Color"], tint.inputs["Color1"]); ta = tint
+        tint.inputs["Color2"].default_value = tuple(float(x) for x in os.environ.get("WOOD_TINT", "0.67,0.40,0.16").split(",")) + (1,)
+        gam = n.new("ShaderNodeGamma"); gam.inputs["Gamma"].default_value = float(os.environ.get("WOOD_GAMMA", "1.0"))
+        L.new(ta.outputs["Color"], gam.inputs["Color"]); L.new(gam.outputs["Color"], tint.inputs["Color1"]); ta = tint
     elif albedo == "proc":   # seamless mahogany: the live outside texture has seams that showed as 4 radial lines in the new bowl
         tco = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 2.0, 30.0)
         wv = n.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = float(os.environ.get("WOOD_SCALE", "9"))    # WOOD_SCALE: ring density (M4's wide live bowl read as dense stripes at 9); fine figure: scale 3 / distortion 9 read as wavy zebra in the game
@@ -522,17 +525,18 @@ if LIVE_SHAPE and os.environ.get("POCKET_3D") == "1":
     gold = mth("MULTIPLY", ring, mth("LESS_THAN", rad, 0.5155 + GOLD_W))
     GOLD_OUT = float(os.environ.get("GOLD_OUT", "0.641"))      # outer gold line: from here to the inside's edge (0.653)
     gold = mth("MAXIMUM", gold, mth("MULTIPLY", ring, mth("GREATER_THAN", rad, GOLD_OUT)))
-    out_ = mix(gold, out_, (0.80, 0.52, 0.10, 1))
+    LINE_COL = tuple(float(x) for x in os.environ.get("LINE_COL", "1.0,0.70,0.36").split(",")) + (1,)   # copper as the rim
+    out_ = mix(gold, out_, LINE_COL)
     # the back walls face the cone and the frets shade the floors: baked, they read as black bars inside the red
     # pockets (owner: "de ce e negru inauntru la buzunare?"). POCKET_GLOW (default 0.6): the pocket colour also as
     # emission, so the bake keeps it where the lamps do not reach; the frets get a little too.
     gl = float(os.environ.get("POCKET_GLOW", "0.6"))
-    LL.new(mix(attr("pfret"), col, FRET_CU), bsdf.inputs["Emission Color"])
+    LL.new(mix(gold, mix(attr("pfret"), col, FRET_CU), LINE_COL), bsdf.inputs["Emission Color"])
     # POCKET_WALL_GLOW (default 2.0): more on the steep faces (1 - |normal z|), the walls the lamps miss
     geo = NN.new("ShaderNodeNewGeometry"); sn = NN.new("ShaderNodeSeparateXYZ"); LL.new(geo.outputs["Normal"], sn.inputs[0])
     steep = mth("SUBTRACT", 1.0, mth("ABSOLUTE", sn.outputs["Z"]))
     wg = float(os.environ.get("POCKET_WALL_GLOW", "2.0"))
-    LL.new(mth("ADD", mth("MULTIPLY", inband, mth("ADD", gl, mth("MULTIPLY", steep, wg))), mth("MULTIPLY", attr("pfret"), gl * 0.4)), bsdf.inputs["Emission Strength"])
+    LL.new(mth("ADD", mth("MULTIPLY", inband, mth("ADD", gl, mth("MULTIPLY", steep, wg))), mth("ADD", mth("MULTIPLY", attr("pfret"), gl * 0.4), mth("MULTIPLY", gold, float(os.environ.get("LINE_GLOW", "0.5"))))), bsdf.inputs["Emission Strength"])
     LL.new(out_, bsdf.inputs["Base Color"])
 set_mat(outside, material("Mahogany_outside", "proc", "attr:metal", 0.10, coat_w=0.0))   # lip sharp enough for the dotted ceiling spots of the reference; light coat: at 0.6 the concave bowl mirrored the lip all round as a grey veil (out/blender/probe_haze.py)
 cm = bpy.data.materials.new("Gold"); cm.use_nodes = True

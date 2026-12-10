@@ -1,5 +1,22 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (night): M5b and M5c next to M5 in the demo
+
+Owner: bowl wood "fix ca cea din centru, la culoare si textura", lines "in aceeasi culoare cupru ca si rama"; then
+"pastram ambele ... si a 3-a varianta": demo buttons M5, M5b, M5c (M5 stays the default). Geometry byte-identical
+in all three. Measured in the game (median; grain = mean pixel-to-pixel change, `out/wood_match.py`):
+| | bowl left | bowl right | bowl grain | lines |
+|---|---|---|---|---|
+| cone (target) | (79,30,15) | | 6.8-7.6 | rim lit (200,131,80) |
+| M5 | (63,21,13) | (45,18,11) | 2.5-2.7 | gold (165,102,38) |
+| M5b | (75,28,14) | (68,26,13) | 4.2-4.4 | copper (164,125,76) |
+| M5c | (86,30,15) | (61,24,13) | 3.7-4.0 | copper, as M5b |
+- M5b: `WOOD_REP=3` (veneer repeated 3x around the bowl), `WOOD_TINT=0.67,0.40,0.16`, `LINE_COL=1.0,0.70,0.36`,
+  `LINE_GLOW=0.5` (now the defaults in `out/blender/mahon3.py`); inside and outside baked together (`PARTS=inside,outside`
+  with `WOOD_TEX=cone POCKET_3D=1`) into `out/m5b`.
+- M5c: M5b's inside image, outside baked with `WOOD_REP=1` (M5's wide wedges) and M5b's tint, into `out/m5c`.
+- Tried and dropped: `WOOD_GAMMA=1.35` (bowl went to (50,18,10)); the switch stays, default 1.0.
+
 ## Update 2026-12-10 (night, last): M5 = the live wheel, pockets and number boxes as one cell, two gold lines
 
 M5 (`docs/img/variante/M5.glb`, demo button "M5 (nou)", the demo's default; M4 stays M4g for IT) keeps the live
