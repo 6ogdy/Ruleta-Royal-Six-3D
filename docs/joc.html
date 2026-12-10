@@ -11,6 +11,9 @@
       (function () {
         var h = new URLSearchParams(location.hash.slice(1));
         if (h.get('v')) window.__RR_GLB = 'img/variante/' + h.get('v') + '.glb';
+        // camera: M1 is seen lower, like the reference's three-quarter view; #sc={"cam":[x,y,z],"fov":n} overrides it (tuning)
+        if (h.get('v') === 'M1') window.__RR_SCENE = { cam: [0, 2.65, 2.0] };
+        if (h.get('sc')) window.__RR_SCENE = JSON.parse(h.get('sc'));
         var t = h.get('t') || '';
         if (/^s[1-4]$/.test(t)) document.documentElement.classList.add('theme-negru', 'theme-' + t);
         var b = parseFloat(h.get('b'));

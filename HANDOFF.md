@@ -1,5 +1,13 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (morning): M1 back to copper, like the reference sheet
+
+Owner, with the six-view reference sheet: "fa ca in referinta, sa fie cat mai asemanatoare". This reverses the satin gold of the night before.
+- No Blender on the Mac used today, so the Blender bake was not rerun. `out/cupru.py` recolours the three baked emissive textures inside `docs/img/variante/M1.glb` and swaps only the image bytes (JSON, meshes and everything else unchanged, no gltf-transform pass): gold hues 26-70 -> copper hue 18 (reference rim and turret measure hue 19-22), bowl wood slightly darker (measured in the game (76,17,9), reference (77,15,2)), 16 lamp glints baked on the lip and softer ones on the outer bowl (the outside never spins and the camera is fixed), pocket frets darkened to 0.25 (the reference has thin dark separators).
+- Rebuild from the gold file: `python3 out/cupru.py <gold M1.glb> docs/img/variante/M1.glb cu_hue=18 cu_sat=0.82 cu_gamma=1.0 wood_shift=2 wood_val=0.85 glints=16 g_lipgain=1.2 g_bowlgain=0.5 fret_val=0.25` (Pillow, numpy). The gold file is the M1.glb of commit 7082440.
+- Camera: the game's camera was fixed at `[0,3,1.5]`, fov 39 (almost top-down). The bundle now reads `window.__RR_SCENE.cam/.fov`; `docs/joc.html` sets `[0, 2.65, 2.0]` only for `#v=M1` (three-quarter view like the reference). `#sc={"cam":[x,y,z],"fov":n}` overrides it for tuning. The live wheel keeps the old camera.
+- Not changed: geometry (turret, frets, number ring sit where the ball replay needs them); the ball NaN flicker below.
+
 ## Update 2026-12-10: M1 in satin gold, reference proportions
 
 Owner: same proportions as the reference, and "gold mai satinat, nu cupru si nu rosiatica".
