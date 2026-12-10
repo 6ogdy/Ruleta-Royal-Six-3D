@@ -98,7 +98,10 @@ def diamonds():
             for l in f.loops: l[uvl].uv = (l[uvl].uv - mid) * sc + cells[k]
     bm.normal_update(); bm.to_mesh(outside.data); bm.free()
     outside.data.update()
-diamonds()
+# SHAPE=live: keep every live mesh untouched (M4: IT needs the simulated wheel: dimensions, the 8 pins, every
+# collision surface); only the look is baked, onto the live UVs (measured: no texel maps two places of a part).
+LIVE_SHAPE = os.environ.get("SHAPE", "ref") == "live"
+if not LIVE_SHAPE: diamonds()
 
 # ---------------- proportions of the reference top view (out/ref_radii.py on 1_sus.png, outer radius = 1) ----------------
 # reference: number ring and its copper edge end at 0.73, wood bowl 0.74-0.90, rim 0.91-0.99. Live wheel: inside ends at 0.653.
@@ -108,7 +111,16 @@ diamonds()
 RING = 0.73; KEEP = 0.80
 def rmax(o): return max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices)
 R_out, R_in = rmax(outside), rmax(inside)
-F = RING * R_out / R_in
+# DIMS=orig (IT, 2026-12-10: the game needs the live wheel's dimensions): every part keeps the bounding box of the
+# live part (inside not grown, cone not flattened, outside from y 0 to the live top, turret in the live turret's box),
+# so the game needs no code change (camera, ball orbit). DIMS=ref (default) rebuilds M1/M2 as accepted.
+DIMS = "orig" if LIVE_SHAPE else os.environ.get("DIMS", "ref")
+F_REF = RING * R_out / R_in
+F = 1.0 if DIMS == "orig" else F_REF
+RS = F / F_REF                     # radii below were tuned on the grown inside: x1 for ref, x1/F_REF for orig
+if DIMS == "orig": RING = R_in / R_out
+LIVE = {o.name: ([min((o.matrix_world @ v.co)[i] for v in o.data.vertices) for i in range(3)],
+                 [max((o.matrix_world @ v.co)[i] for v in o.data.vertices) for i in range(3)]) for o in objs if o.type == "MESH"}
 inside.data.transform(Matrix.Diagonal((F, F, 1, 1)))
 print("inside scaled x%.4f: ring ends at %.4f of the rim" % (F, rmax(inside) / R_out))
 
@@ -116,8 +128,10 @@ print("inside scaled x%.4f: ring ends at %.4f of the rim" % (F, rmax(inside) / R
 # The live cone rises about 28 degrees from 0.44 R to the turret; the reference cone is almost flat. The live pocket
 # frets stand tall and catch the light as big teeth; the reference has thin low dividers. Same rule in out/mahon3.mjs
 # (the GLB keeps the live inside mesh and applies it there): keep both in step.
-CONE_R, CONE_FLAT = 0.445, 0.35          # cone: r < 0.445 R_out (frets excluded), heights above its edge x0.35
+CONE_R, CONE_FLAT = 0.445 * RS, 0.35     # cone: r < 0.445 R_out (frets excluded), heights above its edge x0.35
+if DIMS == "orig": CONE_FLAT = 1.0       # the live cone height: the turret stands on it and the game's ball orbit uses its top
 FRET_W, FRET_H = 0.5, 0.6                # frets: angular width x0.5 around each divider's centre, height above the floor x0.6
+if LIVE_SHAPE: FRET_W = FRET_H = 1.0     # live frets as they are
 def inside_shape(o):
     me = o.data; uvd = me.uv_layers[0].data
     fret = set()
@@ -125,11 +139,11 @@ def inside_shape(o):
         for li in poly.loop_indices:
             u, v = uvd[li].uv
             vi = me.loops[li].vertex_index                                      # frets: UV islands out of the disc, in the pocket band only
-            if math.hypot(u - 0.5, v - 0.5) > 0.437 and math.hypot(*me.vertices[vi].co.xy) / R_out < 0.70: fret.add(vi)   # the number ring (0.74) has some too
+            if math.hypot(u - 0.5, v - 0.5) > 0.437 and math.hypot(*me.vertices[vi].co.xy) / R_out < 0.70 * RS: fret.add(vi)   # the number ring (0.74) has some too
     vs = me.vertices
     rn = lambda v: math.hypot(v.co.x, v.co.y) / R_out
     cone = [v for v in vs if v.index not in fret and rn(v) < CONE_R]
-    zr = min(v.co.z for v in cone if rn(v) > 0.40)                        # the cone's outer edge
+    zr = min(v.co.z for v in cone if rn(v) > 0.40 * RS)                   # the cone's outer edge
     for v in cone: v.co.z = zr + (v.co.z - zr) * CONE_FLAT
     step = 2 * math.pi / 37; sx = sy = 0.0
     for i in fret:
@@ -152,7 +166,7 @@ CONE_TOP, T0 = inside_shape(inside)
 # rule in out/mahon3.mjs) and rebuilt as their own part, baked to its own texture: a rounded metal rim on each side,
 # 37 deep pockets (concave floor, curved back wall) in the colour of the number above, and thin metal blades with a
 # rounded top. Heights keep the live floor (0.004) where the ball rests (r 0.487 R, out/ball_phases.py).
-BAND = (0.45, 0.5735)
+BAND = (0.45 * RS, 0.5735 * RS)          # orig: the live band 0.402-0.513
 def cut_band(o):
     bm = bmesh.new(); bm.from_mesh(o.data)
     rn = lambda v: math.hypot(v.co.x, v.co.y) / R_out
@@ -168,7 +182,7 @@ def pocket_colours(o, t0, step):
     me = o.data; uvd = me.uv_layers[0].data; tiles = []
     for p in me.polygons:
         c = p.center; r = math.hypot(c.x, c.y) / R_out
-        if 0.62 < r < 0.70:
+        if 0.62 * RS < r < 0.70 * RS:
             u = sum(uvd[li].uv.x for li in p.loop_indices) / p.loop_total; v = sum(uvd[li].uv.y for li in p.loop_indices) / p.loop_total
             tiles.append((math.atan2(c.y, c.x), u, v))
     out = []
@@ -187,6 +201,16 @@ P_POCKET = [(0.452, 0.018, 1), (0.455, 0.022, 1), (0.460, 0.0235, 1), (0.465, 0.
             (0.565, 0.029, 0), (0.566, 0.032, 1), (0.570, 0.0365, 1), (0.577, 0.0385, 1), (0.585, 0.037, 1),     # outer rim
             (0.590, 0.0335, 1), (0.590, 0.029, 1)]
 BLADE = dict(r0=0.466, r1=0.566, z0=0.0035, z1=0.0215, t=0.0034)            # thin dividers, top below both rims
+if DIMS == "orig":
+    # the same pocket in the live band 0.402-0.513 (live floor 0.0035 all the way to 0.51, number ring from 0.513).
+    # The ball rests at r 0.487 R, radius 0.025 R (out/ball_phases.py): the floor runs to 0.50 and the back wall
+    # stands at 0.505-0.5125, as the live wall (0.513); the outer rim laps onto the number ring as on v2.
+    P_POCKET = [(0.404, 0.018, 1), (0.4065, 0.022, 1), (0.410, 0.0235, 1), (0.4145, 0.022, 1), (0.416, 0.019, 1),   # inner rim
+                (0.417, 0.016, 0), (0.420, 0.010, 0), (0.425, 0.006, 0), (0.433, 0.0042, 0), (0.445, 0.004, 0),     # floor
+                (0.500, 0.004, 0), (0.505, 0.005, 0), (0.509, 0.009, 0), (0.511, 0.015, 0), (0.512, 0.022, 0),     # back wall
+                (0.5125, 0.029, 0), (0.513, 0.032, 1), (0.516, 0.0365, 1), (0.521, 0.0385, 1), (0.526, 0.037, 1),   # outer rim
+                (0.529, 0.0335, 1), (0.529, 0.029, 1)]
+    BLADE = dict(r0=0.417, r1=0.5115, z0=LIVE["geo1_inside_0"][0][2], z1=0.0215, t=0.0034)   # z0: the live floor, the inside's lowest point
 def build_pockets(t0, colours):
     step = 2 * math.pi / 37
     me = bpy.data.meshes.new("pockets"); ob = bpy.data.objects.new("pockets", me); scn.collection.objects.link(ob)
@@ -221,84 +245,110 @@ def build_pockets(t0, colours):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
     print("pockets: %d faces" % len(me.polygons))
     return ob
-POCKET_COLOURS = pocket_colours(inside, T0, 2 * math.pi / 37)
-cut_band(inside)
-pockets = build_pockets(T0, POCKET_COLOURS)
+if not LIVE_SHAPE:
+    POCKET_COLOURS = pocket_colours(inside, T0, 2 * math.pi / 37)
+    cut_band(inside)
+    pockets = build_pockets(T0, POCKET_COLOURS)
 
-# ---------------- outside: new lathe after the reference (4_profil, 6_sectiune), owner 2026-12-10 ----------------
-# Reference structure: one thick metal lip (flat top, rounded outer bulge that overhangs), a thin metal band under it,
-# a convex wood side wall rounded at the bottom, a recessed wood plinth (0.885 R), and inside one glossy concave wood bowl
-# that runs from the number ring straight into the lip's inner metal face (no ledge, no ring at the track wall).
-# Heights from 4_profil (lip at 0.37-0.39 R above the floor). The ball (replayed, out/ball_phases.py) rolls with its centre
-# at r 0.842 R, height 0.184 world (0.0943 here), radius 0.025 world (0.0128): the bowl keeps >= 0.0128 from that centre.
-# (r, z, metal) in units of R_out for r and metres (x100 file units) for z; listed from the inner edge outwards.
-z_in = max(v.co.z for v in inside.data.vertices if math.hypot(v.co.x, v.co.y) > 0.99 * R_in * F)   # inside's rim height
-# Shallow, as on the reference (owner: "pare foarte adanca"): the lip top sits at 0.135, just over the ball's top (0.107);
-# with it at 0.200 the bowl wall was 0.154 deep. The body keeps the reference height (0.37 R = 0.19) by going below 0:
-# the game places the wheel by its node, not by its bounds (out/wheel_bounds.mjs: bottom stays at y -0.0019, scale 195.084).
-PROF = [(RING, z_in, 0), (0.760, 0.0490, 0), (0.790, 0.0530, 0), (0.815, 0.0580, 0), (0.835, 0.0650, 0), (0.851, 0.0730, 0),
-        (0.862, 0.0820, 0), (0.870, 0.0920, 0), (0.876, 0.1030, 0), (0.882, 0.1120, 0), (0.888, 0.1200, 1),
-        (0.895, 0.1290, 1), (0.905, 0.1340, 1), (0.920, 0.1350, 1), (0.970, 0.1350, 1), (0.986, 0.1325, 1),
-        (0.997, 0.1270, 1), (1.000, 0.1210, 1), (0.996, 0.1150, 1), (0.987, 0.1120, 1),                       # lip, rolled under
-        (0.987, 0.1095, 1), (0.990, 0.1090, 1), (0.990, 0.1035, 1), (0.984, 0.1030, 0),                       # thin band
-        (0.976, 0.1010, 0), (0.976, 0.0600, 0), (0.974, 0.0200, 0), (0.968, -0.0050, 0), (0.955, -0.0220, 0),   # convex side
-        (0.935, -0.0310, 0), (0.912, -0.0350, 0), (0.885, -0.0360, 0), (0.885, -0.0600, 0), (0.780, -0.0600, 0)]  # plinth, floor
-bc = (0.842 * R_out, 0.0943)
-gap = min(math.dist(bc, (a * R_out, b)) for a, b, _ in PROF)
-print("ball clearance %.4f (ball radius 0.0128)" % gap)
-bpy.data.objects.remove(outside)
-me = bpy.data.meshes.new("geo1_outside_0"); outside = bpy.data.objects.new("geo1_outside_0", me); scn.collection.objects.link(outside)
-bm = bmesh.new(); seg = 256
-lens = [0.0]
-for (a, b, _), (c, d, _) in zip(PROF, PROF[1:]): lens.append(lens[-1] + math.hypot((c - a) * R_out, d - b))
-uvl = bm.loops.layers.uv.new("UVMap"); metal = bm.faces.layers.float.new("metal")
-rings = [[bm.verts.new((a * R_out * math.cos(2 * math.pi * i / seg), a * R_out * math.sin(2 * math.pi * i / seg), b)) for i in range(seg)] for a, b, _ in PROF]
-for p in range(len(PROF) - 1):
-    for i in range(seg):
-        j = (i + 1) % seg
-        f = bm.faces.new((rings[p][i], rings[p + 1][i], rings[p + 1][j], rings[p][j]))   # this order faces up on the bowl, out on the side
-        f[metal] = float(PROF[p][2] and PROF[p + 1][2])
-        for l, (pp, ii) in zip(f.loops, ((p, i), (p + 1, i), (p + 1, i + 1), (p, i + 1))):
-            rn = 0.42 + 0.56 * lens[pp] / lens[-1]                    # polar UV: unique for the bake, and the wood grain of outside_albedo (track 0.42-0.785, side above)
-            ang = 2 * math.pi * ii / seg
-            l[uvl].uv = (0.5 + 0.5 * rn * math.cos(ang), 0.5 + 0.5 * rn * math.sin(ang))
-bm.normal_update(); bm.to_mesh(me); bm.free()
-for p in me.polygons: p.use_smooth = True
-bpy.ops.object.select_all(action="DESELECT"); outside.select_set(True); bpy.context.view_layer.objects.active = outside
-bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
-print("outside lathe: %d verts, r max %.4f (live 0.5126)" % (len(me.vertices), rmax(outside)))
+    # ---------------- outside: new lathe after the reference (4_profil, 6_sectiune), owner 2026-12-10 ----------------
+    # Reference structure: one thick metal lip (flat top, rounded outer bulge that overhangs), a thin metal band under it,
+    # a convex wood side wall rounded at the bottom, a recessed wood plinth (0.885 R), and inside one glossy concave wood bowl
+    # that runs from the number ring straight into the lip's inner metal face (no ledge, no ring at the track wall).
+    # Heights from 4_profil (lip at 0.37-0.39 R above the floor). The ball (replayed, out/ball_phases.py) rolls with its centre
+    # at r 0.842 R, height 0.184 world (0.0943 here), radius 0.025 world (0.0128): the bowl keeps >= 0.0128 from that centre.
+    # (r, z, metal) in units of R_out for r and metres (x100 file units) for z; listed from the inner edge outwards.
+    z_in = max(v.co.z for v in inside.data.vertices if math.hypot(v.co.x, v.co.y) > 0.99 * R_in * F)   # inside's rim height
+    # Shallow, as on the reference (owner: "pare foarte adanca"): the lip top sits at 0.135, just over the ball's top (0.107);
+    # with it at 0.200 the bowl wall was 0.154 deep. The body keeps the reference height (0.37 R = 0.19) by going below 0:
+    # the game places the wheel by its node, not by its bounds (out/wheel_bounds.mjs: bottom stays at y -0.0019, scale 195.084).
+    PROF = [(RING, z_in, 0), (0.760, 0.0490, 0), (0.790, 0.0530, 0), (0.815, 0.0580, 0), (0.835, 0.0650, 0), (0.851, 0.0730, 0),
+            (0.862, 0.0820, 0), (0.870, 0.0920, 0), (0.876, 0.1030, 0), (0.882, 0.1120, 0), (0.888, 0.1200, 1),
+            (0.895, 0.1290, 1), (0.905, 0.1340, 1), (0.920, 0.1350, 1), (0.970, 0.1350, 1), (0.986, 0.1325, 1),
+            (0.997, 0.1270, 1), (1.000, 0.1210, 1), (0.996, 0.1150, 1), (0.987, 0.1120, 1),                       # lip, rolled under
+            (0.987, 0.1095, 1), (0.990, 0.1090, 1), (0.990, 0.1035, 1), (0.984, 0.1030, 0),                       # thin band
+            (0.976, 0.1010, 0), (0.976, 0.0600, 0), (0.974, 0.0200, 0), (0.968, -0.0050, 0), (0.955, -0.0220, 0),   # convex side
+            (0.935, -0.0310, 0), (0.912, -0.0350, 0), (0.885, -0.0360, 0), (0.885, -0.0600, 0), (0.780, -0.0600, 0)]  # plinth, floor
+    if DIMS == "orig":
+        # live box: bottom at 0 (not -0.06), top at the live outside's top. Below z 0.06 (side, plinth) the body is
+        # squeezed into 0..0.06; above 0.10 (upper bowl, lip) it is stretched to the live top. The track band
+        # (0.06-0.10, ball centre 0.0943) does not move.
+        TOP = LIVE["geo1_outside_0"][1][2]
+        zmap = lambda z: (z + 0.06) / 2 if z < 0.06 else 0.10 + (z - 0.10) * (TOP - 0.10) / (0.135 - 0.10) if z > 0.10 else z
+        PROF = [(RING, z_in, 0), (0.70, 0.0475, 0)] + [(a, zmap(b), m) for a, b, m in PROF[1:]]
+    bc = (0.842 * R_out, 0.0943)
+    gap = min(math.dist(bc, (a * R_out, b)) for a, b, _ in PROF)
+    print("ball clearance %.4f (ball radius 0.0128)" % gap)
+    bpy.data.objects.remove(outside)
+    me = bpy.data.meshes.new("geo1_outside_0"); outside = bpy.data.objects.new("geo1_outside_0", me); scn.collection.objects.link(outside)
+    bm = bmesh.new(); seg = 256
+    lens = [0.0]
+    for (a, b, _), (c, d, _) in zip(PROF, PROF[1:]): lens.append(lens[-1] + math.hypot((c - a) * R_out, d - b))
+    uvl = bm.loops.layers.uv.new("UVMap"); metal = bm.faces.layers.float.new("metal")
+    rings = [[bm.verts.new((a * R_out * math.cos(2 * math.pi * i / seg), a * R_out * math.sin(2 * math.pi * i / seg), b)) for i in range(seg)] for a, b, _ in PROF]
+    for p in range(len(PROF) - 1):
+        for i in range(seg):
+            j = (i + 1) % seg
+            f = bm.faces.new((rings[p][i], rings[p + 1][i], rings[p + 1][j], rings[p][j]))   # this order faces up on the bowl, out on the side
+            f[metal] = float(PROF[p][2] and PROF[p + 1][2])
+            for l, (pp, ii) in zip(f.loops, ((p, i), (p + 1, i), (p + 1, i + 1), (p, i + 1))):
+                rn = 0.42 + 0.56 * lens[pp] / lens[-1]                    # polar UV: unique for the bake, and the wood grain of outside_albedo (track 0.42-0.785, side above)
+                ang = 2 * math.pi * ii / seg
+                l[uvl].uv = (0.5 + 0.5 * rn * math.cos(ang), 0.5 + 0.5 * rn * math.sin(ang))
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    bpy.ops.object.select_all(action="DESELECT"); outside.select_set(True); bpy.context.view_layer.objects.active = outside
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+    print("outside lathe: %d verts, r max %.4f (live 0.5126)" % (len(me.vertices), rmax(outside)))
 
-# ---------------- turret: lathe after 5_turela.png (pixels: radius from the axis, y down; 0.000368 m per px x100) ----------------
-old = objs["geo1_turret_0"]
-zb = CONE_TOP                                                                # sits on the flattened cone (was the old knob's base, 0.121)
-ztop = max((old.matrix_world @ v.co).z for v in old.data.vertices)
-P = [(0, 635), (170, 635), (178, 627), (178, 596), (172, 589), (150, 587), (148, 577), (148, 546), (142, 539),
-     (136, 528), (126, 503), (112, 470), (94, 432), (78, 398), (68, 373), (64, 364), (70, 359), (71, 335), (62, 330),
-     (58, 326), (58, 262), (68, 257), (104, 251), (106, 246), (106, 207), (100, 200), (54, 193), (50, 186), (50, 162),
-     (56, 157), (56, 139), (50, 135), (50, 127), (74, 125), (78, 119), (78, 74), (73, 66), (0, 61)]
-k = 0.16 * R_out / 178                                                        # base radius 0.16 R, as in the reference top view (1_sus: metal to 0.16); was: fit the old height 0.3369
-prof = [(r * k, zb + (635 - y) * k) for r, y in P]
-bpy.data.objects.remove(old)
-me = bpy.data.meshes.new("geo1_turret_0"); tur = bpy.data.objects.new("geo1_turret_0", me)
-scn.collection.objects.link(tur)
-bm = bmesh.new(); seg = 128
-rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)] for r, z in prof]
-for a, b in zip(rings, rings[1:]):
-    for i in range(seg):
-        j = (i + 1) % seg
-        try: bm.faces.new((a[i], a[j], b[j], b[i]))
-        except ValueError: pass
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-bm.normal_update(); bm.to_mesh(me); bm.free()
-for p in me.polygons: p.use_smooth = True
-me.uv_layers.new(name="UVMap")
-bpy.ops.object.select_all(action="DESELECT")   # the imported parts stay selected: edit mode would unwrap them too
-bpy.context.view_layer.objects.active = tur; tur.select_set(True)
-bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.mesh.normals_make_consistent(inside=False)
-bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
-bpy.ops.object.mode_set(mode="OBJECT")
-bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))   # flat steps stay crisp, curves stay smooth
+    # ---------------- turret: lathe after 5_turela.png (pixels: radius from the axis, y down; 0.000368 m per px x100) ----------------
+    old = objs["geo1_turret_0"]
+    zb = CONE_TOP                                                                # sits on the flattened cone (was the old knob's base, 0.121)
+    ztop = max((old.matrix_world @ v.co).z for v in old.data.vertices)
+    P = [(0, 635), (170, 635), (178, 627), (178, 596), (172, 589), (150, 587), (148, 577), (148, 546), (142, 539),
+         (136, 528), (126, 503), (112, 470), (94, 432), (78, 398), (68, 373), (64, 364), (70, 359), (71, 335), (62, 330),
+         (58, 326), (58, 262), (68, 257), (104, 251), (106, 246), (106, 207), (100, 200), (54, 193), (50, 186), (50, 162),
+         (56, 157), (56, 139), (50, 135), (50, 127), (74, 125), (78, 119), (78, 74), (73, 66), (0, 61)]
+    k = 0.16 * R_out / 178                                                        # base radius 0.16 R, as in the reference top view (1_sus: metal to 0.16); was: fit the old height 0.3369
+    prof = [(r * k, zb + (635 - y) * k) for r, y in P]
+    if DIMS == "orig":   # the live turret's box: base on the live knob seat, top at the live top, live radius (slimmer, taller)
+        (lx, ly, lz0), (hx, hy, lz1) = LIVE["geo1_turret_0"]
+        kr, kz = hx / 178, (lz1 - lz0) / (635 - 61)
+        prof = [(r * kr, lz0 + (635 - y) * kz) for r, y in P]
+    bpy.data.objects.remove(old)
+    me = bpy.data.meshes.new("geo1_turret_0"); tur = bpy.data.objects.new("geo1_turret_0", me)
+    scn.collection.objects.link(tur)
+    bm = bmesh.new(); seg = 128
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)] for r, z in prof]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            try: bm.faces.new((a[i], a[j], b[j], b[i]))
+            except ValueError: pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    me.uv_layers.new(name="UVMap")
+    bpy.ops.object.select_all(action="DESELECT")   # the imported parts stay selected: edit mode would unwrap them too
+    bpy.context.view_layer.objects.active = tur; tur.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))   # flat steps stay crisp, curves stay smooth
+
+else:
+    # SHAPE=live (IT, 2026-12-10: the ball replays a simulation made on the live wheel): every live mesh as it is,
+    # pins included. The outside's metal comes from its UV-radius bands (measured on the mesh: 0.56-0.76 the rim's
+    # inner face, flat top and rolled edge; below 0.335 and beyond 1.0 the 8 pins); the rest is wood.
+    pockets = None
+    tur = objs["geo1_turret_0"]
+    me = outside.data; uvd = me.uv_layers[0].data
+    att = me.attributes.new("metal", "FLOAT", "FACE")
+    for poly in me.polygons:
+        u = sum(uvd[li].uv.x for li in poly.loop_indices) / poly.loop_total; v = sum(uvd[li].uv.y for li in poly.loop_indices) / poly.loop_total
+        ru = math.hypot(u - 0.5, v - 0.5) * 2
+        att.data[poly.index].value = 1.0 if (0.56 <= ru < 0.76 or ru < 0.335 or ru > 1.0) else 0.0
+    print("live outside: metal faces %d of %d" % (sum(1 for d in att.data if d.value > 0.5), len(me.polygons)))
 
 # ---------------- materials ----------------
 def img(name, colour=True):
@@ -322,7 +372,10 @@ def material(name, albedo, cu, cu_rough=0.30, metal=True, cu_colour=GOLD, coat_w
     if albedo == "proc":   # seamless mahogany: the live outside texture has seams that showed as 4 radial lines in the new bowl
         tco = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 2.0, 30.0)
         wv = n.new("ShaderNodeTexWave"); wv.wave_type = "RINGS"; wv.inputs["Scale"].default_value = 9.0    # fine figure: scale 3 / distortion 9 read as wavy zebra in the game
-        wv.inputs["Distortion"].default_value = 4.0; wv.inputs["Detail"].default_value = 8.0; wv.inputs["Detail Scale"].default_value = 4.0
+        # WOOD_DIST: the waviness. 4 = M1/M2; with DIMS=orig the bowl shows wider from the game's top camera and the
+        # waves read as zebra stripes, so it defaults to a calmer figure there
+        wd = float(os.environ.get("WOOD_DIST", "1.5" if DIMS == "orig" else "4.0"))
+        wv.inputs["Distortion"].default_value = wd; wv.inputs["Detail"].default_value = 8.0; wv.inputs["Detail Scale"].default_value = 4.0 * wd / 4.0
         ta = n.new("ShaderNodeValToRGB"); cr = ta.color_ramp
         srgb = lambda c: tuple(((x / 255 + 0.055) / 1.055) ** 2.4 for x in c) + (1,)
         # tuned in the game against the reference bowl (1_sus: p10 (56,9,0), p50 (76,16,3)); the warm light and ACES eat
@@ -376,7 +429,7 @@ L.new(cr_.outputs["Color"], mx_.inputs[6]); mx_.inputs[7].default_value = METAL_
 rr_ = n.new("ShaderNodeMapRange"); rr_.inputs[3].default_value = 0.35; rr_.inputs[4].default_value = 0.24
 L.new(am.outputs["Fac"], rr_.inputs[0]); L.new(rr_.outputs[0], pb.inputs["Roughness"])
 pb.inputs["Specular IOR Level"].default_value = 0.3
-set_mat(pockets, pm)
+if pockets: set_mat(pockets, pm)
 
 # ---------------- light: dark warm room, a ring of ceiling spots, a soft overhead key ----------------
 w = bpy.data.worlds.new("Room"); scn.world = w; w.use_nodes = True
@@ -496,6 +549,7 @@ if mode == "bake":
         print("glints added:", GLINTS)
     parts = os.environ.get("PARTS", "inside,outside,turret,pockets").split(",")   # PARTS=outside: bake only that part (tuning)
     for o, size in [(inside, 2048), (outside, 2048), (tur, 1024), (pockets, 2048)]:
+        if o is None: continue
         part = "pockets" if o is pockets else o.name.split("_")[1]
         if part not in parts: continue
         im = bpy.data.images.new(f"bake_{o.name}", size, size, float_buffer=True)
@@ -520,6 +574,8 @@ if mode == "bake":
         pn.filepath_raw = os.path.join(out, f"bake_{part}.png"); pn.file_format = "PNG"; pn.save()
         print("radiance", part, "p50", np.percentile(px[:, :3], 50, 0).round(4), "p99", np.percentile(px[:, :3], 99, 0).round(3))
         print("baked", o.name)
+    if LIVE_SHAPE:                                                          # the GLB keeps the live meshes: nothing to export
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "mahon3.blend")); print("saved"); sys.exit(0)
     for o in (inside, outside, tur, pockets):                               # back to file scale for export
         o.data.transform(Matrix.Scale(1 / S, 4))
     bpy.ops.object.select_all(action="DESELECT"); tur.select_set(True)

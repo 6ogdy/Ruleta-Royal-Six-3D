@@ -1,5 +1,50 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (evening): M4, the live wheel with the v2 look, for IT
+
+IT then said the ball is replayed from a simulation made on the live wheel: dimensions, the 8 deflector pins and every
+collision surface must stay (the game takes the three meshes by name, scales them together to diameter 2 and builds
+Rapier colliders from them). M3 below kept the boxes only (no pins, other surfaces), so it is withdrawn from the demo.
+Owner: "cat mai asemanatoare cu V2, dar sa nu stricam codul celor de la IT".
+- M4 (`docs/img/variante/M4.glb`, demo button "v2, geometria originală") = `docs/img/roulette.glb` with the v2 look
+  baked onto the live meshes and UVs. Geometry, nodes, meshes, accessors: byte-identical (checked by the build).
+- Bake: `SHAPE=live METAL=copper WOOD_DIST=4 WOOD="20,4,1;54,14,4;100,30,10" blender -b --factory-startup --python
+  out/blender/mahon3.py -- <abs roulette.glb> <abs out/mahon3> <abs out/v2l> bake 128` (~7 min). `SHAPE=live` keeps every
+  live mesh (no diamond edit, no growth, no pocket rebuild, no lathes); the outside's copper comes from its UV-radius
+  bands (measured on the mesh: 0.56-0.76 rim faces and top, <0.335 and >1.0 the 8 pins). The wood values make the bowl
+  read like M2 in the game (M4 (83,21,14), M2 (79,17,5)).
+- Build: `python3 out/reskin_live.py docs/img/roulette.glb out/mahon3 docs/img/variante/M4.glb bake=out/v2l`: swaps the
+  image bytes and rewrites the three materials (same names and order) as on M2: black base, the bake as emissive
+  (`KHR_materials_emissive_strength` 2, turret 2.8), no specular, clear coat on the spinning inside. The game never reads
+  materials (no material name or property in `RouletteApp-*.js`). Without `bake=` it makes a texture-only variant
+  (first M4 try; flat, did not read as v2).
+- The live UVs have no real overlap (measured per texel: 0 texels map two places of a part; an earlier 10-27% figure
+  was triangles touching at their edges), so the bake is clean.
+- Checked in the local game, no overrides: 0/1801 NaN frames; filmed rounds rested in 5 (texture-only try) and 26
+  (final) and the result list matched.
+- Still different from v2: the live shape (pins, flat wide rim, tall cone, small turret) and the original camera.
+- Delivery: private archive `livrari/2026-12-10-v2-geometrie-originala/` (the M3 delivery was removed before any push).
+
+## Update 2026-12-10 (late afternoon): v2 in the live wheel's dimensions (M3), for IT (withdrawn, see M4 above)
+
+IT asked for the wheel's original dimensions (their reference file is byte-identical to `docs/img/roulette.glb`).
+M3 (not kept in the repo; rebuild with the commands below) is v2's colours and pockets with every part's bounding box equal to the live part's,
+so the game needs no code change: original camera `[0, 3, 1.5]`, the ball orbit computed by the game (no `__RR_SCENE`).
+- Switch `DIMS=orig` in `out/blender/mahon3.py` and `out/mahon3.mjs` (default `ref` = M1/M2 unchanged): inside not grown
+  (`RS` scales the radii tuned on the grown inside back), live cone height (the turret stands on it, the game's orbit
+  reads its top), own pocket profile in the live band (floor to 0.50 R under the resting ball at 0.487, wall at 0.513),
+  outside squeezed to y 0 below the track and stretched to the live top above it, turret scaled into the live turret's
+  box, calmer wood (`WOOD_DIST` 1.5, the bowl read as zebra stripes from the top camera). `out/mahon3.mjs` fails
+  unless every box is within 1e-6 of the live file and the nodes are identical.
+- Rebuild: `METAL=copper DIMS=orig blender -b --factory-startup --python out/blender/mahon3.py -- <abs roulette.glb>
+  <abs out/mahon3> <abs out/v2o> bake 128`, then `DIMS=orig node out/mahon3.mjs docs/img/roulette.glb out/v2o
+  docs/img/variante/M3.glb 0.5`. gltf-transform 4.5.1 is installed under `out/node_modules` (gitignored).
+- Checked in the local game, no overrides: 0/1801 NaN frames, orbit r 0.843 y 0.183, drop at s 12-14, rest r 0.488;
+  a filmed round rested in 4 and the result list showed 4.
+- Probe scripts (`ball_probe`, `film`, `film_fast`, `shoot`, `wheel_bounds`) now take `CHROME`, defaulting per platform.
+- Delivery: private archive `livrari/2026-12-10-v2-dim-originale/` (zip: `roata/roulette.glb`, textures, previews,
+  README in Romanian: swap the GLB only).
+
 ## State at the end of 2026-12-10: v2 accepted, delivered to the client
 
 - **The client accepted v2** (M2.glb: v1's shape, copper colours) on **Sala 4**. The owner's next step is the UI.

@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 const [outDir, from, to, url] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
 const PORT = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${PORT}`,
+const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'C:/Program Files/Google/Chrome/Application/chrome.exe');
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`,
   '--remote-allow-origins=*', '--window-size=1920,1080', '--hide-scrollbars', `--user-data-dir=${resolve('out', `chrome-profile-fast-${Date.now()}`)}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {

@@ -5,7 +5,8 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const [url, secs, out] = process.argv.slice(2);
 const PORT = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${PORT}`,
+const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'C:/Program Files/Google/Chrome/Application/chrome.exe');
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`,
   '--remote-allow-origins=*', '--window-size=1920,1080', `--user-data-dir=${resolve('out', `chrome-profile-ball-${Date.now()}`)}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {

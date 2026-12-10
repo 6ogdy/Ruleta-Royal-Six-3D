@@ -15,6 +15,8 @@
         // M1 = v1 confirmed, M2 = v2. orbitR/orbitY: the ball's waiting orbit, measured on the live wheel (r 0.8436, y 0.1824).
         // The game derives it from the inside's size (radius x1.29), and the M inside is 1.1182x wider (number ring at 0.73 R):
         // the ball then circled at 0.944, never reached the replay's start point and never dropped (2026-12-10).
+        // M4 = the live wheel with v2 textures only (out/reskin_live.py: geometry, pins and colliders byte-identical):
+        // no override, the game's own camera and orbit, as it runs in the real game with only roulette.glb swapped.
         if (h.get('v') === 'M1' || h.get('v') === 'M2') window.__RR_SCENE = { cam: [0, 2.65, 2.0], orbitR: 0.8436, orbitY: 0.1824 };
         if (h.get('sc')) window.__RR_SCENE = JSON.parse(h.get('sc'));
         var t = h.get('t') || '';

@@ -11,7 +11,8 @@ const [outDir, ...jobs] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
 const PORT = 9300 + Math.floor(Math.random() * 500);
 const profile = resolve('out', `chrome-profile-shoot-${Date.now()}`);  // fresh each run (a reused profile hands off to a running Chrome), always under out/ (gitignored)
-const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${PORT}`,
+const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'C:/Program Files/Google/Chrome/Application/chrome.exe');
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`,
   '--remote-allow-origins=*', '--window-size=1920,1080', '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required',
   `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const [W, H] = (process.env.SIZE || '1920x1080').split('x').map(Number);  // viewport, e.g. SIZE=390x844

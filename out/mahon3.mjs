@@ -43,7 +43,18 @@ for (const p of node('geo1_inside_0').getMesh().listPrimitives()) p.setMaterial(
 // grow the inside in x and z (file units, Y up) to RING of the live rim; the outside from Blender is squeezed to meet it
 const rOf = (n) => { let m = 0; for (const p of node(n).getMesh().listPrimitives()) { const a = p.getAttribute('POSITION').getArray();
   for (let i = 0; i < a.length; i += 3) m = Math.max(m, Math.hypot(a[i], a[i + 2])); } return m; };
-const F = RING * rOf('geo1_outside_0') / rOf('geo1_inside_0');
+// DIMS=orig (IT, 2026-12-10): keep the live boxes, no growth (same switch as out/blender/mahon3.py; the radii below
+// were tuned on the grown inside, RS brings them back to the live inside)
+const DIMS = process.env.DIMS ?? 'ref';
+const F_REF = RING * rOf('geo1_outside_0') / rOf('geo1_inside_0');
+const F = DIMS === 'orig' ? 1 : F_REF, RS = F / F_REF;
+const boxOf = (n) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (const p of node(n).getMesh().listPrimitives()) { const a = p.getAttribute('POSITION').getArray();
+    for (let i = 0; i < a.length; i++) { lo[i % 3] = Math.min(lo[i % 3], a[i]); hi[i % 3] = Math.max(hi[i % 3], a[i]); } }
+  return [lo, hi]; };
+const PARTS = ['geo1_inside_0', 'geo1_outside_0', 'geo1_turret_0'];
+const LIVE = Object.fromEntries(PARTS.map((n) => [n, boxOf(n)]));
+const LIVE_NODES = root.listNodes().map((x) => [x.getName(), x.getTranslation(), x.getRotation(), x.getScale()]);
 for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
   const a = p.getAttribute('POSITION'); const arr = a.getArray().slice();
   for (let i = 0; i < arr.length; i += 3) { arr[i] *= F; arr[i + 2] *= F; }
@@ -53,16 +64,16 @@ console.log('inside scaled x' + F.toFixed(4));
 
 // inside shape after the reference: flatter cone, thin low frets. Same rule and numbers as inside_shape() in
 // out/blender/mahon3.py (the bake was made on that shape): keep both in step.
-const CONE_R = 0.445, CONE_FLAT = 0.35, FRET_W = 0.5, FRET_H = 0.6;
+const CONE_R = 0.445 * RS, CONE_FLAT = DIMS === 'orig' ? 1 : 0.35, FRET_W = 0.5, FRET_H = 0.6;
 {
   const R_out = rOf('geo1_outside_0');
   for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
     const pa = p.getAttribute('POSITION'), a = pa.getArray().slice(), uv = p.getAttribute('TEXCOORD_0').getArray();
     const n = a.length / 3, fret = new Uint8Array(n);
-    for (let i = 0; i < n; i++) fret[i] = Math.hypot(uv[2 * i] - 0.5, uv[2 * i + 1] - 0.5) > 0.437 && Math.hypot(a[3 * i], a[3 * i + 2]) / R_out < 0.70 ? 1 : 0;   // pocket band only: the number ring (0.74) has some out-of-disc UVs too
+    for (let i = 0; i < n; i++) fret[i] = Math.hypot(uv[2 * i] - 0.5, uv[2 * i + 1] - 0.5) > 0.437 && Math.hypot(a[3 * i], a[3 * i + 2]) / R_out < 0.70 * RS ? 1 : 0;   // pocket band only: the number ring (0.74) has some out-of-disc UVs too
     const rn = (i) => Math.hypot(a[3 * i], a[3 * i + 2]) / R_out;
     let zr = Infinity;
-    for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R && rn(i) > 0.40) zr = Math.min(zr, a[3 * i + 1]);
+    for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R && rn(i) > 0.40 * RS) zr = Math.min(zr, a[3 * i + 1]);
     for (let i = 0; i < n; i++) if (!fret[i] && rn(i) < CONE_R) a[3 * i + 1] = zr + (a[3 * i + 1] - zr) * CONE_FLAT;
     const step = 2 * Math.PI / 37; let sx = 0, sy = 0, zf = Infinity;
     for (let i = 0; i < n; i++) if (fret[i]) { const t = Math.atan2(a[3 * i + 2], a[3 * i]); sx += Math.cos(t / step * 2 * Math.PI); sy += Math.sin(t / step * 2 * Math.PI); zf = Math.min(zf, a[3 * i + 1]); }
@@ -80,7 +91,7 @@ const CONE_R = 0.445, CONE_FLAT = 0.35, FRET_W = 0.5, FRET_H = 0.6;
 
 // pockets: cut the live pocket band out of the inside (every triangle with all corners in 0.45-0.5735 R, frets included;
 // same rule as cut_band() in out/blender/mahon3.py); the rebuilt pockets from pockets.glb are added below.
-const BAND = [0.45, 0.5735];
+const BAND = [0.45 * RS, 0.5735 * RS];
 {
   const R_out = rOf('geo1_outside_0');
   for (const p of node('geo1_inside_0').getMesh().listPrimitives()) {
@@ -124,5 +135,20 @@ console.log('turret top', (ymax * 100).toFixed(4), 'radius', (rmax * 100).toFixe
 }
 
 await doc.transform(prune());
+
+// DIMS=orig: every part's box and every node transform must equal the live file's, or nothing is written
+if (DIMS === 'orig') {
+  const bad = [];
+  for (const n of PARTS) {
+    const [lo, hi] = boxOf(n), [llo, lhi] = LIVE[n];
+    for (let i = 0; i < 3; i++) for (const [x, y, w] of [[lo[i], llo[i], 'min'], [hi[i], lhi[i], 'max']])
+      if (Math.abs(x - y) > 1e-6) bad.push(`${n} ${w}[${'xyz'[i]}] ${x.toFixed(7)} live ${y.toFixed(7)}`);
+    console.log('box', n, lo.map((v) => v.toFixed(7)).join(','), '..', hi.map((v) => v.toFixed(7)).join(','));
+  }
+  const nodes = root.listNodes().map((x) => [x.getName(), x.getTranslation(), x.getRotation(), x.getScale()]);
+  if (JSON.stringify(nodes) !== JSON.stringify(LIVE_NODES)) bad.push('node names or transforms differ from the live file');
+  if (bad.length) { console.error('DIMS=orig check FAILED:\n  ' + bad.join('\n  ')); process.exit(1); }
+  console.log('DIMS=orig check passed: boxes within 1e-6 of the live file, nodes identical');
+}
 await io.write(outPath, doc);
 console.log('written', outPath, 'exposure', EXPOSURE);
