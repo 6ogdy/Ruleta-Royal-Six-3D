@@ -1,5 +1,16 @@
 # Handoff for the next session
 
+## Update 2026-12-10 (night, UI): left panels in black lacquer with 3D drums (B1c), published for the client
+
+- The owner picked **B1c** from the variants in `out/variante-stanga/` (A wood, B black lacquer, C separate pieces rejected; B0-B3, then B1a/B1b/B1c for the drums). It is the last block of `docs/theme/negru-auriu.css` and overrides the earlier variant-C block.
+- Look: black lacquer panel with two thin gold lines, tiles with a light gloss, palette measured on the M5c wheel (`--w-cu #b06e41`, `--w-gold #a8834f`, `--w-red #990006`, `--w-black #070302`), radii 12 panel / 8 reels and tiles / 4 result row.
+- Drums: the game's reel is a real 3D drum (13 faces, radius 176.486px, perspective 5500px). The theme pushes the drum back by its radius (`.reel{translate:0 0 -176.486px}`, an individual transform property that composes before the game's inline `transform`), so the front face stays 87px; perspective 900px; the game's black 75% gradient (`.reel-overlay`) is removed and the ends dissolve with `mask-image`; light from above and dark left/right edges in `.reel-viewport::after`.
+- Known: with perspective the text of the faces away from the centre is slightly soft (rasterisation of the 3D layer). B1a (perspective 1400) is sharper but flatter, B1b (650) rounder but blurrier; both are in `out/variante-stanga/`.
+- Not done: phone widths (390 and 320) for the new look; `design-taste-frontend` and `ui-ux-pro-max` are not installed on this machine, so rule 9 was judged with `variante` and `emil-design-eng` only. The winning tile (`is-result-match`) with the new look was not seen. Crown on the divider line (B2) was drawn but not chosen.
+- Tools: `out/shoot.mjs` now appends `<name>.css` from `CSSDIR` (or the output folder) to the page after load, so a CSS variant can be shot over the real game without touching the theme; name `X@tag=url` uses `X.css`. `out/planse_sheet.py` makes the side-by-side sheets.
+- Next UI parts, not started: players table (right), results bar, idle pop-up sheets, header.
+
+
 ## State at the end of 2026-12-10: the client chose M5c; delivered in 3D and 2D; next is the UI
 
 - **M5c** (`docs/img/variante/M5c.glb`) is the demo's default. M5, M5b, M4 stay as buttons.
